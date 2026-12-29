@@ -38,7 +38,8 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             # نطلّع الفحوصات الراسبة كـ annotations عشان تبان في الـ PR مباشرة
-            found=$(grep -E "^(FAIL)|نتيجة:|فشلت" /tmp/tests.log | head -12)
+            found=$(grep -E "^FAIL" /tmp/tests.log | head -12)
+            [ -z "$found" ] && found=$(grep -E "=====|نتيجة:|فشلت" /tmp/tests.log | head -12)
             if [ -z "$found" ]; then found=$(tail -12 /tmp/tests.log); fi
             echo "$found" | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error::$line"
