@@ -110,29 +110,36 @@ const boot = async (b, seed) => {
   const modal = await t2.p.evaluate(async () => {
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
     document.querySelector('.nav-btn[data-view="List"]').click();
-    await wait(120);
+    await wait(150);
+    /* بنعدّل أول ذكر في القائمة المعروضة (مش بالضرورة adhkar[0]) */
+    const items = listItems();
+    if (!items.length) return { error: 'empty-list' };
+    const target = items[0];
+    const idx = target.i;
+    const beforeText = target.d.text, beforeCount = target.d.count;
     const editBtn = document.querySelector('.dhikr-item .mini-btn[data-act="edit"]');
     if (!editBtn) return { error: 'no-edit-button' };
-    const before = adhkar[0].text;
     editBtn.click();
-    await wait(120);
+    await wait(150);
     const opened = !document.getElementById('editModal').classList.contains('hidden');
     const prefillText = document.getElementById('editText').value;
     const prefillNum = document.getElementById('editNum').value;
     document.getElementById('editText').value = 'نص بعد التعديل';
     document.getElementById('editNum').value = '9';
     document.getElementById('editSave').click();
-    await wait(160);
+    await wait(200);
     return {
-      before, opened, prefillText: prefillText.slice(0, 12), prefillNum,
-      after: adhkar[0].text, count: adhkar[0].count,
+      beforeText, beforeCount, opened, prefillText, prefillNum,
+      after: adhkar[idx].text, countValue: adhkar[idx].count,
       closed: document.getElementById('editModal').classList.contains('hidden')
     };
   });
   ok('زر التعديل بيفتح نافذة داخلية', modal.opened === true, modal.error || '');
-  ok('النافذة بتفتح على القيم الحالية', modal.prefillText === modal.before.slice(0, 12) && modal.prefillNum === '1', `${modal.prefillText}|${modal.prefillNum}`);
-  ok('الحفظ بغيّر النص', modal.after === 'نص بعد التعديل', modal.after);
-  ok('الحفظ بغيّر العدد', modal.count === 9, String(modal.count));
+  ok('النافذة بتفتح على القيم الحالية',
+    modal.prefillText === modal.beforeText && modal.prefillNum === String(modal.beforeCount),
+    `${String(modal.prefillText || '').slice(0, 14)}|${modal.prefillNum}`);
+  ok('الحفظ بغيّر النص', modal.after === 'نص بعد التعديل', String(modal.after || '').slice(0, 14));
+  ok('الحفظ بغيّر العدد', modal.countValue === 9, String(modal.countValue));
   ok('النافذة بتتقفل بعد الحفظ', modal.closed === true);
 
   /* ===== 5) حذف ذكر بيشيل عدّاده ===== */
