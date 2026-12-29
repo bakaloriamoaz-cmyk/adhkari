@@ -1,5 +1,9 @@
 const {chromium}=require('playwright');
-const URL='file:///home/user/adhkar-app/www/index.html';
+const path = require('path');
+const os = require('os');
+const URL = 'file://' + path.join(__dirname, '..', 'adhkar-app', 'www', 'index.html');
+/* أداة لقطات يدوية (مش جزء من run.sh): الصور بتطلع في مجلد مؤقت */
+const OUT = process.env.SHOT_DIR || os.tmpdir();
 (async()=>{
 const b=await chromium.launch();
 const shot=async(vp,name,setup)=>{
@@ -8,7 +12,7 @@ const shot=async(vp,name,setup)=>{
   await p.goto(URL);await p.waitForTimeout(900);
   if(setup) await p.evaluate(setup);
   await p.waitForTimeout(700);
-  await p.screenshot({path:`/tmp/v11_${name}.png`});
+  await p.screenshot({path:path.join(OUT, `v11_${name}.png`)});
   const m=await p.evaluate(()=>{
     const g=s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
       return {w:Math.round(r.width),h:Math.round(r.height),fs:cs.fontSize};};
@@ -32,5 +36,5 @@ const fl=await p.evaluate(()=>{
     shown:document.getElementById('floatNum').textContent,expected:Math.max(0,Math.max(1,cur.count|0)-done)};
 });
 console.log('float:',JSON.stringify(fl));
-await p.screenshot({path:'/tmp/v11_float.png'});
+await p.screenshot({path:path.join(OUT, 'v11_float.png')});
 await b.close();})();

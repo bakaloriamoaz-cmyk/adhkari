@@ -1,6 +1,38 @@
+# اعتماديات ومخرجات بناء
 node_modules/
 dist/
 build/
+out/
 .gradle/
 *.log
+*.apk
+*.aab
+*.zip
 .DS_Store
+Thumbs.db
+
+# مشروع أندرويد المولَّد (بيتعمل من npx cap add android)
+adhkar-app/android/
+**/local.properties
+.idea/
+.vscode/
+*.iml
+
+# مفاتيح التوقيع — لا تُرفع للمستودع أبدًا
+*.keystore
+*.jks
+*.p12
+keystore.properties
+.env
+
+# ملفات الواجهة المكرّرة في نسخة الكمبيوتر — بتتولّد من adhkar-app/www
+# عبر: npm run sync:desktop
+adhkari-desktop/app/index.html
+adhkari-desktop/app/manifest.json
+adhkari-desktop/app/img/
+
+# مخرجات الاختبارات
+test-results/
+playwright-report/
+.playwright/
+coverage/

@@ -14,8 +14,8 @@
 
 | النسخة | الملف | الحجم |
 |---|---|---|
-| **أندرويد** (5.1 فأعلى) | `Adhkari.apk` في صفحة **Releases** | ٩.٨ ميجا |
-| **ويندوز** (10/11 — 64 بت) | `Adhkari-Windows.zip` في صفحة **Releases** | ١١٦ ميجا |
+| **أندرويد** (5.1 فأعلى) | `Adhkari.apk` في صفحة **Releases** | ~١٠ ميجا |
+| **ويندوز** (10/11 — 64 بت) | `Adhkari-Windows.zip` في صفحة **Releases** | ~١١٦ ميجا |
 
 > **ويندوز:** نزّل الـ zip وفكّ الضغط في أي مجلد، وبعدين شغّل `Adhkari.exe` من جوّه.
 > البرنامج محمول (Portable) — مش محتاج تثبيت، وتقدر تنقله فلاشة وتشغّله على أي جهاز.
@@ -43,40 +43,85 @@
 ## 🗂️ محتويات المستودع
 
 ```
-adhkar-app/          نسخة الأندرويد (Capacitor)
-  www/index.html     التطبيق كله (HTML + CSS + JS) في ملف واحد
-  www/img/           الصور المولّدة + صورك الأصلية
-  build.sh           بناء APK من سطر أوامر واحد
-  build-windows.bat  بناء APK من ويندوز
-  .github/           GitHub Actions لبناء الـ APK تلقائيًا
-adhkari-desktop/     نسخة الكمبيوتر (Electron)
-  app/index.html     نفس التطبيق + main.js للنافذة
-  icon.ico           أيقونة البرنامج
-tests/              ٢٢٢ فحص تلقائي (Playwright) لكل الشاشات والستايلات
-صور/                 لقطات من النسخ النهائية
+adhkar-app/            نسخة الأندرويد (Capacitor) — المصدر الوحيد للواجهة
+  www/index.html       التطبيق كله (HTML + CSS + JS) في ملف واحد
+  www/img/             الصور المولّدة + صورك الأصلية
+  native/MainActivity.java   معالجة زر الرجوع (بتتنسخ وقت البناء)
+  build.sh             بناء APK من سطر أوامر واحد
+  build-windows.bat    بناء APK من ويندوز
+adhkari-desktop/       نسخة الكمبيوتر (Electron)
+  app/main.js          النافذة + بروتوكول app://
+  icon.ico             أيقونة البرنامج
+  (app/index.html و app/img/)  بتتولّد من adhkar-app/www — مش متتبَّعة في Git
+tools/                 سكربتات مشتركة: مزامنة الواجهة · سيرفر تطوير · ضبط نسخة أندرويد
+tests/                 فحوصات Playwright لكل الشاشات والستايلات (test*.js)
+صور/                   لقطات من النسخ النهائية
+package.json           أوامر المشروع: dev · test · start · build:apk · package:win
 ```
 
 ---
 
 ## 🛠️ التشغيل من المصدر
 
+المتطلبات: Node.js 20+ · (للأندرويد) JDK 17 + Android SDK.
+
+```bash
+npm install          # مرة واحدة من جذر المستودع
+npm run dev          # تشغيل الواجهة في المتصفح: http://localhost:8080
+npm test             # كل الفحوصات (Playwright) — بيرجّع كود فشل لو فيه فحص راسب
+```
+
 ### الأندرويد
 ```bash
 cd adhkar-app
 npm install
-bash build.sh          # يطلع Adhkari.apk
+bash build.sh          # يطلع Adhkari.apk في جذر المستودع
 ```
+
+> للحصول على **APK موقَّع للنشر**: عيّن `ANDROID_KEYSTORE_PATH` و`ANDROID_KEYSTORE_PASSWORD`
+> و`ANDROID_KEY_ALIAS` و`ANDROID_KEY_PASSWORD` قبل البناء — السكربت بيبني `release` تلقائيًا،
+> وإلا بيبني `debug` (للتجربة فقط). نفس المتغيرات تستخدمها GitHub Actions من الأسرار.
 
 ### الكمبيوتر (ويندوز)
 ```bash
 cd adhkari-desktop
 npm install
-npm start                                  # تشغيل مباشر
+npm start                                  # تشغيل مباشر (بيزامن الواجهة تلقائيًا)
 npm run package:win                        # يطلع dist/Adhkari-win32-x64/Adhkari.exe
 ```
 
 > نسخة الكمبيوتر بتقدّم الملفات على بروتوكول داخلي `app://` عشان الحفظ (localStorage) يشتغل مضمون،
-> ومفيش أي اتصال بالإنترنت.
+> ومفيش أي اتصال بالإنترنت. الواجهة بتتولّد من `adhkar-app/www` عبر `npm run sync:desktop`
+> (بيتنادى تلقائيًا قبل `start` وقبل `package:win`)، فمفيش نسختين من نفس الملف.
+
+---
+
+## 💾 البيانات والنسخ الاحتياطي
+
+كل حاجة محفوظة في `localStorage` على الجهاز:
+
+| المفتاح | المحتوى |
+|---|---|
+| `adhkari_list_v1` | الأذكار (النص، العدد، المجموعة) |
+| `adhkari_groups_v1` | أسماء المجموعات |
+| `adhkari_settings_v1` | الستايل، الخلفيات، الخط، الإضاءة |
+| `adhkari_counts_v1` | عدّاد كل ذكر حسب معرّفه |
+| `adhkari_progress_v1` | الذكر الحالي والمجموعة وحالة الإتمام |
+| `adhkari_float_v1` | مكان الزر العائم |
+
+- أي قيمة تالفة أو من نوع غلط بتترجع للافتراضي بدل ما التطبيق يقع، ولو الإقلاع فشل بيظهر شريط
+  «إصلاح البيانات» في آخر الشاشة.
+- النسخة الاحتياطية بقت **v2** وبتشمل الأذكار والمجموعات والإعدادات والعدّادات ومكان التوقف
+  (ملفات v1 القديمة لسه مقروءة). الإعدادات المستوردة بتعدّي على تحقّق كامل (منع حقن CSS/روابط خارجية).
+
+---
+
+## 🧪 الاختبارات
+
+- الملفات: `tests/test*.js` (Playwright + Chromium)، كل ملف بيطبع PASS/FAIL ويرجّع كود خروج مناسب.
+- `npm test` بيشغّل `tests/run.sh` (كل الملفات بالترتيب) — وده نفس الأمر اللي بيشتغل في GitHub Actions
+  على كل push وكل pull request.
+- `tests/probe-visuals.js` أداة لقطات يدوية مش جزء من التشغيل التلقائي (الصور بتطلع في مجلد مؤقت).
 
 ---
 
@@ -85,3 +130,9 @@ npm run package:win                        # يطلع dist/Adhkari-win32-x64/Adh
 - الصور الخاصة بك (علم فلسطين وقبضة الحرية) مستخدمة **بايت ببايت زي ما هي** — بدون أي قص أو ضغط.
 - الأيقونات وخلفيات الستايلات **مولّدة خصيصًا** للتطبيق.
 - كل الحسابات والتذكيرات تعمل **بدون إنترنت**.
+
+---
+
+## 📄 الترخيص
+
+MIT — راجع ملف [LICENSE](LICENSE). وسجل التغييرات في [CHANGELOG.md](CHANGELOG.md).

@@ -1,14 +1,17 @@
 {
   "name": "adhkari-desktop",
-  "version": "1.0.0",
-  "main": "index.js",
+  "version": "1.9.0",
+  "private": true,
+  "description": "أذكاري — نسخة الكمبيوتر (Electron)، محمولة بدون تثبيت",
+  "license": "MIT",
+  "main": "app/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "sync": "node ../tools/sync-desktop.js",
+    "prestart": "npm run sync",
+    "start": "electron .",
+    "prepackage:win": "npm run sync",
+    "package:win": "electron-packager . Adhkari --platform=win32 --arch=x64 --icon=icon.ico --out=dist --overwrite --asar --prune --ignore=\"^/dist\""
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "devDependencies": {
     "@electron/packager": "^18.4.4",
     "electron": "^33.4.11"

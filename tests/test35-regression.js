@@ -1,6 +1,6 @@
 /* فحوصات الرجوع (regression) لتطبيق أذكاري — لازم تعدّي كلها قبل بناء الـ APK */
 const {chromium}=require('playwright');
-const URL='file:///home/user/adhkar-app/www/index.html';
+const URL = 'file://' + require('path').join(__dirname, '..', 'adhkar-app', 'www', 'index.html');
 let pass=0,fail=0;
 const ok=(n,c,x='')=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n+(x?'  → '+x:''));};
 

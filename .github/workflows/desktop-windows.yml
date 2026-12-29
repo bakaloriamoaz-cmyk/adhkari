@@ -1,0 +1,67 @@
+name: بناء نسخة ويندوز
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+    paths:
+      - "adhkari-desktop/**"
+      - "adhkar-app/www/**"
+      - "tools/**"
+      - ".github/workflows/desktop-windows.yml"
+  pull_request:
+    paths:
+      - "adhkari-desktop/**"
+      - "adhkar-app/www/**"
+      - "tools/**"
+  workflow_dispatch:
+
+concurrency:
+  group: win-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: إعداد Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تثبيت الحزم
+        working-directory: adhkari-desktop
+        run: npm install --no-audit --no-fund
+
+      - name: توليد الواجهة + بناء البرنامج
+        working-directory: adhkari-desktop
+        run: npm run package:win
+
+      - name: ضغط الناتج
+        run: |
+          cd adhkari-desktop/dist
+          ls
+          powershell -Command "Compress-Archive -Path 'Adhkari-win32-x64/*' -DestinationPath '$GITHUB_WORKSPACE/Adhkari-Windows.zip' -Force"
+          ls -lh "$GITHUB_WORKSPACE/Adhkari-Windows.zip"
+
+      - name: رفع الملف الناتج
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adhkari-Windows
+          path: Adhkari-Windows.zip
+
+      - name: نشر على Releases (عند وسم v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" Adhkari-Windows.zip --clobber \
+            || gh release create "$GITHUB_REF_NAME" Adhkari-Windows.zip --title "أذكاري $GITHUB_REF_NAME" --notes "إصدار ويندوز جديد"
