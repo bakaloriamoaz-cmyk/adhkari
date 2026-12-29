@@ -30,7 +30,17 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: تشغيل الفحوصات
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/tests.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # نطلّع أسماء الفحوصات الراسبة كـ annotations عشان تبان في الـ PR
+            grep -E "^(FAIL|=====)|نتيجة:|فشلت" /tmp/tests.log | head -40 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit "$status"
 
   # 2) بناء APK
   build:
@@ -61,11 +71,31 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: إعداد Android SDK
-        uses: android-actions/setup-android@v3
+      - name: التحقق من Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-<غير معيّن>}"
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            echo "::error::مفيش Android SDK على الـ runner"
+            exit 1
+          fi
+          ls "$SDK/platforms" || true
+          ls "$SDK/build-tools" || true
 
-      - name: تنزيل متطلبات Android
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+      - name: تنزيل متطلبات Android (لو ناقصة)
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then
+            echo "::warning::sdkmanager مش موجود — هنعتمد على المكوّنات المثبتة مسبقًا"
+            exit 0
+          fi
+          yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
+          for pkg in "platforms;android-34" "build-tools;34.0.0" "platform-tools"; do
+            yes | "$SDKM" --sdk_root="$SDK" "$pkg" >/dev/null 2>&1 || echo "::warning::تعذّر تثبيت $pkg"
+          done
+          ls "$SDK/platforms" "$SDK/build-tools" || true
 
       - name: تثبيت الحزم
         run: npm install --no-audit --no-fund
