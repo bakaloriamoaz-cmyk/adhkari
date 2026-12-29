@@ -54,7 +54,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           set +e
-          npx electron-builder --win --${{ matrix.arch }} > build.log 2>&1
+          npx electron-builder --win portable nsis --${{ matrix.arch }} --publish never > build.log 2>&1
           code=$?
           echo "exit=$code"
           tail -30 build.log
