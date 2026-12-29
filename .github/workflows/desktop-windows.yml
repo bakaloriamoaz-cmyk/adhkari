@@ -52,7 +52,19 @@ jobs:
         working-directory: adhkari-desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --win --${{ matrix.arch }}
+        run: |
+          set +e
+          npx electron-builder --win --${{ matrix.arch }} > build.log 2>&1
+          code=$?
+          echo "exit=$code"
+          tail -30 build.log
+          if [ $code -ne 0 ]; then
+            echo "::error::فشل بناء ${{ matrix.arch }} — أهم أسطر الخطأ:"
+            grep -aiE "error|⨯|cannot|failed|not found|EPERM|ENOENT" build.log | tail -12 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit $code
 
       - name: عرض الملفات الناتجة
         working-directory: adhkari-desktop
