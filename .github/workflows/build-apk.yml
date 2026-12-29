@@ -41,8 +41,8 @@ jobs:
       run:
         working-directory: adhkar-app
     env:
-      # مسار ثابت على الـ runner — الملف نفسه جاي من سرّ مشفّر
-      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/adhkari-release.keystore
+      # سياق runner.temp مش متاح في env على مستوى الـ job — نستخدم github.workspace
+      ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/.ci/release.keystore
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -95,6 +95,7 @@ jobs:
       - name: فك تشفير مفتاح التوقيع (لو موجود)
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: |
+          mkdir -p "$(dirname "$ANDROID_KEYSTORE_PATH")"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
           ls -l "$ANDROID_KEYSTORE_PATH"
 
