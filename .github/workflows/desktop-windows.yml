@@ -67,8 +67,19 @@ jobs:
           exit $code
 
       - name: عرض الملفات الناتجة
+        if: always()
         working-directory: adhkari-desktop
-        run: ls -lh dist
+        run: |
+          ls -lh dist || true
+          if [ -d dist ]; then
+            du -sh dist/* 2>/dev/null | while IFS= read -r line; do echo "::notice::الحجم: $line"; done
+          fi
+          if [ -f dist/win-unpacked/resources/app.asar ]; then
+            echo "::notice::app.asar = $(du -h dist/win-unpacked/resources/app.asar | cut -f1)"
+          fi
+          for f in dist/win-*unpacked/resources/app.asar; do
+            [ -f "$f" ] && echo "::notice::$(basename $(dirname $(dirname $f))): $(du -h $f | cut -f1)"
+          done
 
       - name: رفع الملفات الناتجة
         uses: actions/upload-artifact@v4

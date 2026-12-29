@@ -28,7 +28,9 @@
     "files": [
       "app/**/*",
       "package.json",
-      "!**/*.map"
+      "!**/*.map",
+      "!**/*.md",
+      "!node_modules/**/*"
     ],
     "win": {
       "icon": "icon.ico",
