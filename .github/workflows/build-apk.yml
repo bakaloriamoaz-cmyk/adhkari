@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: adhkar-app
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +51,7 @@ jobs:
           done
 
       - name: بناء APK
-        working-directory: android
+        working-directory: adhkar-app/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m"
@@ -57,4 +60,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Adhkari-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: adhkar-app/android/app/build/outputs/apk/debug/app-debug.apk
