@@ -30,6 +30,9 @@ keystore.properties
 adhkari-desktop/app/index.html
 adhkari-desktop/app/manifest.json
 adhkari-desktop/app/img/
+# بقايا إعداد قديم لـ electron-packager كانت بتلخبط electron-builder في تحديد ملف الدخول
+adhkari-desktop/app/package.json
+dist/
 
 # مخرجات الاختبارات
 test-results/
