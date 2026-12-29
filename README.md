@@ -12,13 +12,19 @@
 
 ## ⬇️ التحميل
 
-| النسخة | الملف | الحجم |
+| النسخة | الملف | ملاحظات |
 |---|---|---|
-| **أندرويد** (5.1 فأعلى) | `Adhkari.apk` في صفحة **Releases** | ~١٠ ميجا |
-| **ويندوز** (10/11 — 64 بت) | `Adhkari-Windows.zip` في صفحة **Releases** | ~١١٦ ميجا |
+| **أندرويد** (5.1 فأعلى) | `Adhkari.apk` | ~١٠ ميجا |
+| **ويندوز — بورتابل** | `Adhkari-<النسخة>-<المعمارية>-portable.exe` | ملف واحد، بدون تثبيت — يشتغل من فلاشة |
+| **ويندوز — سيت اب** | `Adhkari-<النسخة>-<المعمارية>-setup.exe` | مثبّت اختياري (مكان التثبيت + اختصارات) |
 
-> **ويندوز:** نزّل الـ zip وفكّ الضغط في أي مجلد، وبعدين شغّل `Adhkari.exe` من جوّه.
-> البرنامج محمول (Portable) — مش محتاج تثبيت، وتقدر تنقله فلاشة وتشغّله على أي جهاز.
+كل الملفات في صفحة **Releases**.
+
+> **المعماريات:** `x64` (أي كمبيوتر حديث) · `ia32` (ويندوز 32 بت والأجهزة القديمة) · `arm64` (Surface / Snapdragon).
+> نسختا البورتابل والسيت اب بتتعمل لكل معمارية، وإنت تختار اللي يناسب جهازك.
+>
+> **الإصدارات:** نسخة الويندوز بتشتغل على **ويندوز 10 و11** (زي أي Electron حديث). لو محتاج دعم
+> ويندوز 7/8 فهي محتاجة تنزيل Electron لـ 22 (نسخة قديمة بدون تحديثات أمان) — قولّي وأعملها كملف منفصل.
 
 ---
 
@@ -49,11 +55,12 @@ adhkar-app/            نسخة الأندرويد (Capacitor) — المصدر 
   native/MainActivity.java   معالجة زر الرجوع (بتتنسخ وقت البناء)
   build.sh             بناء APK من سطر أوامر واحد
   build-windows.bat    بناء APK من ويندوز
-adhkari-desktop/       نسخة الكمبيوتر (Electron)
+adhkari-desktop/       نسخة الكمبيوتر (Electron + electron-builder)
   app/main.js          النافذة + بروتوكول app://
   icon.ico             أيقونة البرنامج
   (app/index.html و app/img/)  بتتولّد من adhkar-app/www — مش متتبَّعة في Git
 tools/                 سكربتات مشتركة: مزامنة الواجهة · سيرفر تطوير · ضبط نسخة أندرويد
+  palestine-variants.html   معاينة أشكال ثيم فلسطين (`/tools/...` مع npm run dev)
 tests/                 فحوصات Playwright لكل الشاشات والستايلات (test*.js)
 صور/                   لقطات من النسخ النهائية
 package.json           أوامر المشروع: dev · test · start · build:apk · package:win
@@ -67,9 +74,16 @@ package.json           أوامر المشروع: dev · test · start · build:
 
 ```bash
 npm install          # مرة واحدة من جذر المستودع
-npm run dev          # تشغيل الواجهة في المتصفح: http://localhost:8080
+npm run dev          # المعاينة المباشرة: http://localhost:8080
 npm test             # كل الفحوصات (Playwright) — بيرجّع كود فشل لو فيه فحص راسب
 ```
+
+صفحات المعاينة المتاحة مع `npm run dev`:
+
+| الرابط | المحتوى |
+|---|---|
+| `/` | التطبيق نفسه (نفس ملف الـ APK) |
+| `/tools/palestine-variants.html` | أشكال مقترحة لثيم فلسطين (اختر شكل) |
 
 ### الأندرويد
 ```bash
@@ -86,9 +100,18 @@ bash build.sh          # يطلع Adhkari.apk في جذر المستودع
 ```bash
 cd adhkari-desktop
 npm install
-npm start                                  # تشغيل مباشر (بيزامن الواجهة تلقائيًا)
-npm run package:win                        # يطلع dist/Adhkari-win32-x64/Adhkari.exe
+npm start                        # تشغيل مباشر (بيزامن الواجهة تلقائيًا)
+npm run package:win              # بورتابل + سيت اب لكل المعماريات (x64 · ia32 · arm64)
+npm run package:win:portable     # البورتابل بس
+npm run package:win:setup        # السيت اب بس
 ```
+
+الناتج في `adhkari-desktop/dist/`:
+- `Adhkari-1.9.0-x64-portable.exe` — ملف واحد بدون تثبيت.
+- `Adhkari-1.9.0-x64-setup.exe` — مثبّت (اختيار مجلد التثبيت + اختصار سطح المكتب وقائمة ابدأ).
+- نفس الاتنين لـ `ia32` و`arm64`.
+
+> للبناء لمعمارية واحدة: `npx electron-builder --win --x64` (أو `--ia32` / `--arm64`).
 
 > نسخة الكمبيوتر بتقدّم الملفات على بروتوكول داخلي `app://` عشان الحفظ (localStorage) يشتغل مضمون،
 > ومفيش أي اتصال بالإنترنت. الواجهة بتتولّد من `adhkar-app/www` عبر `npm run sync:desktop`

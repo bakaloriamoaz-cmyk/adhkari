@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أشكال ثيم فلسطين — مقترحات</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;
+    background:radial-gradient(120% 80% at 80% -10%,#0d2a1d,#06120c 60%,#0a0f0c);
+    color:#eef3ee;min-height:100vh;padding:22px 16px 60px;
+  }
+  header{max-width:1180px;margin:0 auto 18px;text-align:center}
+  header h1{font-size:1.35rem;font-weight:900;letter-spacing:.2px}
+  header p{font-size:.85rem;opacity:.72;margin-top:8px;line-height:1.7}
+  .strip{
+    height:4px;border-radius:4px;margin:14px auto 0;max-width:260px;
+    background:linear-gradient(90deg,#12100f 0 25%,#f7f5f1 25% 50%,#0f7a3d 50% 75%,#c8102e 75% 100%);
+  }
+  .grid{
+    max-width:1180px;margin:0 auto;display:grid;gap:20px;
+    grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  }
+  .option{
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;
+  }
+  .option h2{font-size:.98rem;font-weight:900;display:flex;align-items:center;gap:8px}
+  .badge{
+    font-size:.66rem;font-weight:800;padding:3px 9px;border-radius:999px;
+    background:rgba(15,157,88,.2);color:#8ff0b6;border:1px solid rgba(15,157,88,.35);
+  }
+  .option p{font-size:.76rem;line-height:1.65;opacity:.75}
+
+  /* ===== بطاقة الذكر المشتركة ===== */
+  .card{
+    position:relative;background:#fffdf6;color:#12261c;border-radius:22px;
+    padding:22px 18px 16px;overflow:hidden;isolation:isolate;
+    box-shadow:0 16px 38px rgba(0,0,0,.45);
+  }
+  .card .tag{
+    display:inline-block;font-size:.66rem;font-weight:800;padding:4px 11px;border-radius:999px;
+    background:rgba(15,157,88,.12);color:#0a7440;margin-bottom:10px;
+  }
+  .card .txt{
+    font-size:.94rem;line-height:1.95;font-weight:600;
+    font-family:"Noto Naskh Arabic",serif;
+  }
+  .card .counter{
+    margin-top:14px;display:flex;align-items:center;justify-content:center;gap:10px;
+  }
+  .ring{
+    width:74px;height:74px;border-radius:50%;position:relative;flex:none;
+    background:conic-gradient(#12a75e 0 42%,rgba(0,0,0,.08) 42% 100%);
+  }
+  .ring b{
+    position:absolute;inset:8px;border-radius:50%;background:#fffdf6;
+    display:grid;place-items:center;font-size:1.35rem;
+    background-image:linear-gradient(168deg,#141414 8%,#0f7a46 42%,#12a75e 60%,#c8102e 96%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#0a7440;
+  }
+  .ring span{
+    position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);
+    font-size:.55rem;font-weight:800;color:#3a5a49;background:#fffdf6;padding:0 4px;border-radius:6px;
+  }
+
+  /* ===== ١) شريط كوفية ===== */
+  .v-kufiyya{
+    background-image:
+      repeating-linear-gradient(45deg,rgba(18,16,15,.82) 0 5px,transparent 5px 11px),
+      repeating-linear-gradient(-45deg,rgba(18,16,15,.36) 0 2px,transparent 2px 9px);
+    background-size:auto,auto;background-position:0 0;
+  }
+  .v-kufiyya::before,.v-kufiyya::after{
+    content:"";position:absolute;left:0;right:0;height:16px;z-index:-1;
+    background:
+      repeating-linear-gradient(45deg,#12100f 0 6px,transparent 6px 12px),
+      repeating-linear-gradient(-45deg,#12100f 0 6px,transparent 6px 12px),
+      #f7f5f1;
+    opacity:.92;
+  }
+  .v-kufiyya::before{top:0}
+  .v-kufiyya::after{bottom:0}
+  .v-kufiyya .card-body{position:relative;z-index:1;background:#fffdf6;border-radius:14px;padding:14px 12px 10px}
+
+  /* ===== ٢) شريط علم جانبي ===== */
+  .v-ribbon{border-inline-end:10px solid transparent;
+    border-image:linear-gradient(180deg,#12100f 0 33%,#f7f5f1 33% 66%,#0f7a3d 66% 100%) 1}
+  .v-ribbon::after{
+    content:"";position:absolute;inset-inline-end:0;top:0;width:0;height:0;
+    border-top:26px solid #c8102e;border-inline-start:26px solid transparent;opacity:.95;
+  }
+
+  /* ===== ٣) تطريز فلاحي ===== */
+  .v-tatreez{
+    border:11px solid transparent;
+    border-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><rect width='36' height='36' fill='%23fbf7ee'/><g fill='none' stroke='%23a50f28' stroke-width='2.2'><path d='M18 3 L33 18 L18 33 L3 18 Z'/><path d='M18 9 L27 18 L18 27 L9 18 Z'/></g><g fill='%230f7a3d'><circle cx='18' cy='18' r='2.4'/><circle cx='0' cy='0' r='2'/><circle cx='36' cy='36' r='2'/></g></svg>") 18 round;
+  }
+  .v-tatreez .card-body{position:relative;z-index:1}
+
+  /* ===== ٤) خريطة + غصن زيتون ===== */
+  .v-map .map-art{
+    position:absolute;inset-inline-start:-6px;bottom:-10px;width:47%;opacity:.16;z-index:-1;pointer-events:none;
+  }
+  .v-map .olive{
+    position:absolute;inset-inline-end:10px;top:10px;width:58px;opacity:.5;pointer-events:none;
+  }
+
+  /* ===== ٥) ظل قبة الصخرة ===== */
+  .v-dome .dome{
+    position:absolute;inset-inline:0;bottom:0;height:96px;z-index:-1;pointer-events:none;
+    opacity:.9;
+  }
+  .v-dome .dome svg{width:100%;height:100%;display:block}
+
+  /* ===== ٦) حواف العلم الرفيعة ===== */
+  .v-edge{
+    border:3px solid transparent;
+    border-image:linear-gradient(180deg,#0f7a3d 0 33%,#cfcabd 33% 66%,#c8102e 66% 100%) 1;
+  }
+  .v-edge::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(15,122,61,.06),transparent 30%,transparent 70%,rgba(200,16,46,.06));
+  }
+
+  footer{max-width:1180px;margin:26px auto 0;font-size:.78rem;opacity:.62;line-height:1.8;text-align:center}
+  code{background:rgba(255,255,255,.09);padding:1px 6px;border-radius:6px;font-size:.9em}
+  .pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+  .pick button{
+    font:inherit;font-size:.72rem;font-weight:800;padding:7px 12px;border-radius:999px;cursor:pointer;
+    background:rgba(255,255,255,.08);color:#eaf7ef;border:1px solid rgba(255,255,255,.18);
+  }
+  .pick button:hover{background:rgba(255,255,255,.16)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🇵🇸 أشكال مقترحة لثيم فلسطين</h1>
+  <p>ستة أشكال تنفيذية (CSS/SVG بس — بدون صور جديدة، فحجم التطبيق ما يتأثرش). اضغط على أي شكل عشان تختاره.</p>
+  <div class="strip"></div>
+</header>
+
+<div class="grid" id="grid">
+
+  <!-- ١ -->
+  <section class="option" data-variant="kufiyya">
+    <h2>١) شريط الكوفية <span class="badge">الأقرب للهوية</span></h2>
+    <p>شريطين كوفية (أسود/أبيض) فوق وتحت البطاقة، والنص على مساحة كريمية نظيفة. واضح وقوي وبيفضل مقروء.</p>
+    <div class="card v-kufiyya">
+      <div class="card-body">
+        <span class="tag">أذكار الصباح</span>
+        <div class="txt">أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ.</div>
+        <div class="counter"><div class="ring"><b>7</b><span>متبقي</span></div></div>
+      </div>
+    </div>
+    <div class="pick"><button>اختيار الكوفية</button></div>
+  </section>
+
+  <!-- ٢ -->
+  <section class="option" data-variant="ribbon">
+    <h2>٢) شريط العلم الجانبي <span class="badge">أنيق وهادئ</span></h2>
+    <p>شريط رأسي رفيع على حافة البطاقة (أسود/أبيض/أخضر) + مثلث أحمر صغير في الكورنر. أخف شكل وأكتره «مودرن».</p>
+    <div class="card v-ribbon">
+      <span class="tag">الذكر بعد الصلاة</span>
+      <div class="txt">اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ.</div>
+      <div class="counter"><div class="ring"><b>1</b><span>متبقي</span></div></div>
+    </div>
+    <div class="pick"><button>اختيار الشريط الجانبي</button></div>
+  </section>
+
+  <!-- ٣ -->
+  <section class="option" data-variant="tatreez">
+    <h2>٣) تطريز فلاحي <span class="badge">تراثي</span></h2>
+    <p>إطار تطريز هندسي (معينات حمراء وخرز أخضر) حوالين البطاقة بـ SVG نمط صغير جدًا. بيحس كأنه قماش مطرّز.</p>
+    <div class="card v-tatreez">
+      <div class="card-body">
+        <span class="tag">أذكار المساء</span>
+        <div class="txt">أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ.</div>
+        <div class="counter"><div class="ring"><b>3</b><span>متبقي</span></div></div>
+      </div>
+    </div>
+    <div class="pick"><button>اختيار التطريز</button></div>
+  </section>
+
+  <!-- ٤ -->
+  <section class="option" data-variant="map">
+    <h2>٤) خريطة + غصن زيتون <span class="badge">رمزي</span></h2>
+    <p>خريطة فلسطين كعلامة مائية خفيفة أسفل البطاقة (شفافية ~16%) + غصن زيتون صغير أعلى اليمين. رمزية عالية بدون زحمة بصرية.</p>
+    <div class="card v-map">
+      <svg class="map-art" viewBox="0 0 200 260" aria-hidden="true">
+        <path fill="#0f7a3d" d="M96 0c18 4 30 18 33 34 3 15-2 27 6 39 7 11 22 17 26 30 4 12-3 22-12 27-10 6-22 5-27 14-5 10 2 21-4 31-6 11-21 17-34 14-13-3-21-14-24-27-3-13 2-24-4-34-6-11-18-18-22-31-4-14 4-27 15-35 10-8 24-10 28-22C81 28 78 12 88 3c3-2 5-3 8-3z"/>
+        <path fill="#c8102e" opacity=".55" d="M96 0c18 4 30 18 33 34 3 15-2 27 6 39 7 11 22 17 26 30l-8 6c-8-14-22-20-28-33-6-13 0-26-4-38C117 20 106 8 96 0z"/>
+      </svg>
+      <svg class="olive" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M10 90C30 70 45 45 58 14" stroke="#0a7440" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <g fill="#12a75e">
+          <ellipse cx="30" cy="66" rx="13" ry="6" transform="rotate(-35 30 66)"/>
+          <ellipse cx="46" cy="48" rx="13" ry="6" transform="rotate(-28 46 48)"/>
+          <ellipse cx="58" cy="30" rx="12" ry="6" transform="rotate(-20 58 30)"/>
+          <ellipse cx="24" cy="80" rx="12" ry="5.5" transform="rotate(-42 24 80)"/>
+        </g>
+        <g fill="#7a1230">
+          <circle cx="38" cy="58" r="4"/><circle cx="52" cy="38" r="3.6"/><circle cx="64" cy="20" r="3.2"/>
+        </g>
+      </svg>
+      <span class="tag">أذكار النوم</span>
+      <div class="txt">بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا.</div>
+      <div class="counter"><div class="ring"><b>33</b><span>متبقي</span></div></div>
+    </div>
+    <div class="pick"><button>اختيار الخريطة والزيتون</button></div>
+  </section>
+
+  <!-- ٥ -->
+  <section class="option" data-variant="dome">
+    <h2>٥) ظل قبة الصخرة <span class="badge">ذهبي هادي</span></h2>
+    <p>ظل قبة الصخرة بلمسة ذهبية أسفل البطاقة، والنص فوقه مباشرة. مناسبة أكتر للستايل «الليلي».</p>
+    <div class="card v-dome">
+      <div class="dome">
+        <svg viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="dGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e6c264"/><stop offset="1" stop-color="#b3892c"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#dGold)" opacity=".5" d="M200 6c14 0 26 9 30 22 2 8 0 15 4 21 5 7 14 9 18 17H148c4-8 13-10 18-17 4-6 2-13 4-21 4-13 16-22 30-22z"/>
+          <rect x="176" y="64" width="48" height="30" rx="4" fill="#cfd8cf" opacity=".55"/>
+          <rect x="140" y="94" width="120" height="8" rx="3" fill="#0f7a3d" opacity=".35"/>
+        </svg>
+      </div>
+      <span class="tag">أذكار الاستيقاظ</span>
+      <div class="txt">الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ.</div>
+      <div class="counter"><div class="ring"><b>1</b><span>متبقي</span></div></div>
+    </div>
+    <div class="pick"><button>اختيار القبة</button></div>
+  </section>
+
+  <!-- ٦ -->
+  <section class="option" data-variant="edge">
+    <h2>٦) حواف العلم الرفيعة <span class="badge">أخف شكل</span></h2>
+    <p>إطار 3px بتدرّج أخضر/أبيض/أحمر + تظليل علوي وسفلي خفيف جدًا. مش بيشغل مساحة، وبيحافظ على الستايل الحالي.</p>
+    <div class="card v-edge">
+      <span class="tag">أذكار عامة</span>
+      <div class="txt">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ.</div>
+      <div class="counter"><div class="ring"><b>4</b><span>متبقي</span></div></div>
+    </div>
+    <div class="pick"><button>اختيار الحواف</button></div>
+  </section>
+
+</div>
+
+<footer>
+  كل الأشكال دي متعملة بـ <code>CSS</code> و<code>SVG</code> inline — يعني تتنفّذ في <code>adhkar-app/www/index.html</code>
+  مباشرة بدون صور جديدة ولا زيادة في حجم الـ APK.
+</footer>
+
+<script>
+  // مجرد تفضيل بصري محلي: بيعلّم الشكل اللي تختاره عشان تقوله لأي واحد في الشات
+  document.querySelectorAll('.option').forEach(opt => {
+    const btn = opt.querySelector('.pick button');
+    btn?.addEventListener('click', () => {
+      document.querySelectorAll('.option').forEach(o => {
+        o.style.outline = 'none';
+        const b = o.querySelector('.pick button');
+        if (b) b.textContent = b.textContent.replace('✓ ', '');
+      });
+      opt.style.outline = '2px solid #12a75e';
+      btn.textContent = '✓ ' + btn.textContent;
+      try { localStorage.setItem('ps_variant', opt.dataset.variant); } catch (e) {}
+    });
+    if (localStorage.getItem('ps_variant') === opt.dataset.variant) opt.style.outline = '2px solid rgba(18,167,94,.45)';
+  });
+</script>
+</body>
+</html>

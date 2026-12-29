@@ -8,7 +8,9 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const ROOT = path.join(__dirname, "..", "adhkar-app", "www");
+const REPO = path.join(__dirname, "..");
+const ROOT = path.join(REPO, "adhkar-app", "www");        /* التطبيق */
+const TOOLS = path.join(REPO, "tools");                   /* صفحات معاينة/تصميم */
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || "0.0.0.0";
 
@@ -27,11 +29,19 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url || "/").split("?")[0]);
-  const rel = url === "/" ? "index.html" : url.replace(/^\/+/, "");
-  const file = path.normalize(path.join(ROOT, rel));
 
-  // ما نخرجش بره مجلد الويب
-  if (path.relative(ROOT, file).startsWith("..")) {
+  /* /tools/* → صفحات المعاينة (مثال: /tools/palestine-variants.html) */
+  let base = ROOT, rel;
+  if (url === "/tools" || url.startsWith("/tools/")) {
+    base = TOOLS;
+    rel = url.replace(/^\/tools\/?/, "") || "palestine-variants.html";
+  } else {
+    rel = url === "/" ? "index.html" : url.replace(/^\/+/, "");
+  }
+  const file = path.normalize(path.join(base, rel));
+
+  // ما نخرجش بره المجلد المسموح
+  if (path.relative(base, file).startsWith("..")) {
     res.writeHead(403).end("forbidden");
     return;
   }
@@ -49,5 +59,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log("▶ http://localhost:" + PORT + "  (مجلد: " + ROOT + ")");
+  console.log("▶ التطبيق:      http://localhost:" + PORT + "/");
+  console.log("▶ معاينة الثيمات: http://localhost:" + PORT + "/tools/palestine-variants.html");
+  console.log("  (المصدر: " + ROOT + ")");
 });

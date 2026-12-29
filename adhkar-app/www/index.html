@@ -217,7 +217,53 @@ input,textarea,select{font-family:inherit}
 }
 [data-theme="palestine"] .ring .track,
 [data-theme="palestine"] .ring .prog{stroke:transparent}
-[data-theme="palestine"] .ring-num{z-index:2}
+[data-theme="palestine"] .ring-num{z-index:3}
+
+/* ===== حركة العدّاد في ثيم فلسطين (زي باقي الثيمات + طابع العلم) =====
+   كل الحركة CSS classes عشان تشتغل حتى لو Web Animations API مش متاحة. */
+[data-theme="palestine"] .ps-sheen{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;opacity:0;
+  background:conic-gradient(from 0deg,
+    rgba(255,255,255,0) 0deg, rgba(255,255,255,.9) 22deg, rgba(255,255,255,0) 58deg,
+    rgba(255,255,255,0) 180deg, rgba(255,255,255,.55) 200deg, rgba(255,255,255,0) 236deg);
+  -webkit-mask:radial-gradient(circle,transparent 56%,#000 60%,#000 100%);
+  mask:radial-gradient(circle,transparent 56%,#000 60%,#000 100%);
+}
+[data-theme="palestine"] .ring.ps-tap .ps-sheen{animation:psSweep .66s cubic-bezier(.22,.9,.28,1)}
+@keyframes psSweep{
+  0%{opacity:0;transform:rotate(0deg)}
+  16%{opacity:.95}
+  100%{opacity:0;transform:rotate(360deg)}
+}
+/* موجة خفيفة على صورة العلم */
+[data-theme="palestine"] .ring.ps-tap::before{animation:psWave .66s cubic-bezier(.3,.9,.3,1)}
+@keyframes psWave{
+  0%{transform:scale(1) rotate(0deg)}
+  32%{transform:scale(1.045) rotate(-2.4deg)}
+  68%{transform:scale(1.02) rotate(1.8deg)}
+  100%{transform:scale(1) rotate(0deg)}
+}
+/* نبضة الرقم */
+[data-theme="palestine"] .ring.ps-tap .ring-num b{animation:psNumPop .36s cubic-bezier(.3,.9,.3,1)}
+@keyframes psNumPop{
+  0%{transform:scale(1)}
+  38%{transform:scale(1.22)}
+  66%{transform:scale(.97)}
+  100%{transform:scale(1)}
+}
+/* توهّج سريع حوالين العدّاد بلوني العلم */
+[data-theme="palestine"] .ring.ps-tap{animation:psGlowPop .66s ease-out}
+@keyframes psGlowPop{
+  0%{box-shadow:0 0 0 0 rgba(226,28,60,0)}
+  30%{box-shadow:0 0 24px 5px rgba(226,28,60,.5),0 0 44px 12px rgba(15,122,61,.34)}
+  100%{box-shadow:0 0 0 0 rgba(226,28,60,0)}
+}
+@media (prefers-reduced-motion:reduce){
+  [data-theme="palestine"] .ring.ps-tap,
+  [data-theme="palestine"] .ring.ps-tap::before,
+  [data-theme="palestine"] .ring.ps-tap .ps-sheen,
+  [data-theme="palestine"] .ring.ps-tap .ring-num b{animation:none!important}
+}
 [data-theme="palestine"] .ring-num b{
   background-image:linear-gradient(168deg,#141414 8%,#0f7a46 42%,#12a75e 60%,#c8102e 96%);
   -webkit-background-clip:text;background-clip:text;
@@ -934,6 +980,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
               <circle class="track" cx="50" cy="50" r="44" fill="none" stroke-width="8"/>
               <circle class="prog" id="ringProg" cx="50" cy="50" r="44" fill="none" stroke-width="8" stroke-dasharray="276.5" stroke-dashoffset="276.5"/>
             </svg>
+            <i class="ps-sheen" aria-hidden="true"></i>
             <div class="ring-num"><b id="ringNum">0</b><span>متبقي</span></div>
           </div>
         </div>
@@ -2129,32 +2176,37 @@ function applyStats(){
 
 /* ================= العدّ والانتقال ================= */
 let ringAnim = null;
-/* ثيم فلسطين: وميض حوالين العدّاد + نبضة على الرقم مع كل تسبيحة */
-let psGlowAnim = null, psNumAnim = null;
+/* ثيم فلسطين: حركة على العدّاد مع كل تسبيحة
+   (موجة على العلم + وميض دوّار + نبضة الرقم) — CSS classes عشان تشتغل على أي WebView،
+   ومعاها توهّج اختياري بـ Web Animations API لو متاحة. */
+let psTapTimer = null, psGlowAnim = null;
 function psCounterTap(ringEl){
-  if(!ringEl || !ringEl.animate) return;
+  if(!ringEl) return;
   if(document.body.getAttribute("data-theme") !== "palestine") return;
   if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if(!psGlowAnim){
-    psGlowAnim = ringEl.animate(
-      [{boxShadow:"0 0 0 0 rgba(226,28,60,0)"},
-       {boxShadow:"0 0 26px 6px rgba(226,28,60,.5),0 0 48px 14px rgba(15,122,61,.32)"},
-       {boxShadow:"0 0 0 0 rgba(226,28,60,0)"}],
-      {duration:620, easing:"ease-out"});
-    psGlowAnim.onfinish = ()=>{ try{ psGlowAnim.cancel(); }catch(e){} };
-  }else{
-    try{ psGlowAnim.currentTime = 0; psGlowAnim.play(); }catch(e){}
-  }
-  const numEl = $("ringNum");
-  if(numEl && numEl.animate){
-    if(!psNumAnim){
-      psNumAnim = numEl.animate(
-        [{transform:"scale(1)"},{transform:"scale(1.16)"},{transform:"scale(1)"}],
-        {duration:280, easing:"cubic-bezier(.3,.9,.3,1)"});
-      psNumAnim.onfinish = ()=>{ try{ psNumAnim.cancel(); }catch(e){} };
-    }else{
-      try{ psNumAnim.currentTime = 0; psNumAnim.play(); }catch(e){}
-    }
+
+  /* الأساس: كلاس بيشغّل الحركة، وإعادة تشغيلها لو الدوسات سريعة */
+  ringEl.classList.remove("ps-tap");
+  void ringEl.offsetWidth;
+  ringEl.classList.add("ps-tap");
+  clearTimeout(psTapTimer);
+  psTapTimer = setTimeout(()=>{ try{ ringEl.classList.remove("ps-tap"); }catch(e){} }, 720);
+
+  /* إضافة: توهّج بلوني العلم لو المتصفح بيدعم animate() */
+  if(ringEl.animate){
+    try{
+      if(!psGlowAnim){
+        psGlowAnim = ringEl.animate(
+          [{boxShadow:"0 0 0 0 rgba(226,28,60,0)"},
+           {boxShadow:"0 0 26px 6px rgba(226,28,60,.5),0 0 48px 14px rgba(15,122,61,.32)"},
+           {boxShadow:"0 0 0 0 rgba(226,28,60,0)"}],
+          {duration:620, easing:"ease-out"});
+        psGlowAnim.onfinish = ()=>{ try{ psGlowAnim.cancel(); }catch(e){} };
+      }else{
+        psGlowAnim.currentTime = 0;
+        psGlowAnim.play();
+      }
+    }catch(e){}
   }
 }
 function countTap(){
