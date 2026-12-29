@@ -16,14 +16,13 @@ on:
       - "tools/**"
   workflow_dispatch:
 
-concurrency:
-  group: win-${{ github.ref }}-${{ matrix.arch }}
-  cancel-in-progress: true
-
 jobs:
   build:
     name: ويندوز ${{ matrix.arch }} (بورتابل + سيت اب)
     runs-on: windows-latest
+    concurrency:
+      group: win-${{ github.ref }}-${{ matrix.arch }}
+      cancel-in-progress: true
     permissions:
       contents: write
     strategy:
