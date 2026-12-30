@@ -1,6 +1,6 @@
 {
   "name": "adhkari-desktop",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "private": true,
   "description": "أذكاري — نسخة الكمبيوتر (Electron) لويندوز 10/11",
   "license": "MIT",
@@ -26,6 +26,8 @@
       "output": "dist"
     },
     "files": [
+      "icon.png",
+      "icon.ico",
       "app/**/*",
       "package.json",
       "!**/*.map",
