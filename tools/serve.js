@@ -30,6 +30,12 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url || "/").split("?")[0]);
 
+  /* اختصار: /preview → صفحة أشكال الثيم */
+  if (url === "/preview" || url === "/themes" || url === "/variants") {
+    res.writeHead(302, { location: "/tools/palestine-variants.html", "cache-control": "no-store" }).end();
+    return;
+  }
+
   /* /tools/* → صفحات المعاينة (مثال: /tools/palestine-variants.html) */
   let base = ROOT, rel;
   if (url === "/tools" || url.startsWith("/tools/")) {
