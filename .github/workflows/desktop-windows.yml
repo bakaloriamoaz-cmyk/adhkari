@@ -130,6 +130,17 @@ jobs:
             exit 1
           fi
           echo "::notice::التطبيق فتح وحمّل الواجهة بنجاح (unpacked + portable)"
+          if [ -n "${{ github.event.pull_request.number }}" ]; then
+            {
+              echo "### فحص التشغيل على ويندوز: نجح ✅"
+              echo '```'
+              cat smoke-unpacked.txt 2>/dev/null || true
+              echo
+              cat smoke-portable.txt 2>/dev/null || true
+              echo '```'
+            } > smoke-ok.md
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file smoke-ok.md || true
+          fi
 
       - name: رفع الملفات الناتجة
         uses: actions/upload-artifact@v4

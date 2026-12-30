@@ -15,6 +15,9 @@ jobs:
   # 1) الفحوصات: بوابة جودة قبل أي بناء
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # عشان نعلّق أرقام الأداء على الـPR
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +49,22 @@ jobs:
             done
           fi
           exit "$status"
+
+      - name: تعليق أرقام الأداء على الـPR
+        if: always() && github.event.pull_request.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          LINES=$(grep -E "عدد ملّي|استجابة العدّاد|الحركة:|الذاكرة:" /tmp/tests.log | head -8)
+          [ -z "$LINES" ] && exit 0
+          {
+            echo "### أرقام الأداء (بمعالج أبطأ ٤× · نواتين · ذاكرة معلنة ١ جيجا)"
+            echo '```'
+            echo "$LINES"
+            echo '```'
+          } > /tmp/perf.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/perf.md || true
 
   # 2) بناء APK
   build:
