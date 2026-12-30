@@ -65,7 +65,7 @@ log(
   "win", (typeof process.getSystemVersion === "function" ? process.getSystemVersion() : os.release()),
   "ram", Math.round(os.totalmem() / 1048576) + "MB",
   "free", Math.round(os.freemem() / 1048576) + "MB",
-  "safe-mode", SAFE_MODE ? "on" : "off"
+  "safe-mode", (SAFE_MODE || LOW_RAM) ? "on" : "off"
 );
 
 process.on("uncaughtException", (err) => {
@@ -82,9 +82,11 @@ process.on("unhandledRejection", (err) => {
   log("unhandledRejection:", err && (err.stack || err.message) || String(err));
 });
 
-/* في الوضع الآمن بنوقف تسريع الرسوميات — ده أهم حل لشاشة سودا على أجهزة
-   كروت الشاشة بتاعتها قديمة أو تعريفاتها مكسورة. */
-if (SAFE_MODE) app.disableHardwareAcceleration();
+/* الأجهزة الضعيفة (٣ جيجا أو أقل): بنقفل تسريع الرسوميات تلقائيًا.
+   عملية الـGPU لوحدها بتاخد ٥٠–١٠٠ ميجا، والواجهة كلها CSS خفيف مش محتاجاه —
+   وده بيفرق جدًا على جهاز ٢ جيجا. الوضع الآمن اليدوي بيعمل نفس الحاجة. */
+const LOW_RAM = os.totalmem() < 3 * 1024 * 1024 * 1024;
+if (SAFE_MODE || LOW_RAM) app.disableHardwareAcceleration();
 
 /* استهلاك ذاكرة أقل للأجهزة الضعيفة (2 جيجا أو أقل) */
 app.commandLine.appendSwitch("js-flags", "--max-old-space-size=256 --max-semi-space-size=4");
@@ -321,7 +323,7 @@ async function runDiagnose() {
   add("المعمارية:", process.arch, "/", os.arch());
   add("الذاكرة الكلية:", Math.round(os.totalmem() / 1048576), "ميجا · المتاح:", Math.round(os.freemem() / 1048576), "ميجا");
   add("Electron:", process.versions.electron, "· Chrome:", process.versions.chrome);
-  add("الوضع الآمن:", SAFE_MODE ? "مفعّل" : "مقفول");
+  add("الوضع الآمن:", (SAFE_MODE || LOW_RAM) ? "مفعّل" + (LOW_RAM ? " (تلقائي: ذاكرة أقل من ٣ جيجا)" : "") : "مقفول");
   add("مجلد البيانات:", app.getPath("userData"));
   add("ملف السجل:", logPath());
   add("ملفات الواجهة:", missingWebFiles() ? "ناقصة ✖" : "موجودة ✔");
