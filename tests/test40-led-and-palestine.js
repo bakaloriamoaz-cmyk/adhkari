@@ -218,6 +218,35 @@ const crest=await p.evaluate(async()=>{
 ok('أيقونة العلم ظاهرة في ثيم فلسطين بس', crest.display==='block' && crest.night==='none', crest.display+'/'+crest.night);
 ok('صورة الأيقونة محمّلة فعليًا', /ps-icon\.png$/.test(crest.src) && crest.loaded===true, crest.src);
 
+/* ===== 6.1) قرص العلم جوه النوتش + اسم التطبيق بألوان العلم + مفيش شريط فوق ===== */
+const headerUi=await p.evaluate(async()=>{
+  const crestEl=document.querySelector('.ps-crest');
+  const inHeader=!!(crestEl && crestEl.closest('.topbar'));
+  const logo=document.querySelector('.logo-word');
+  const lg=getComputedStyle(logo);
+  const rules=[];
+  for(const ss of document.styleSheets){
+    try{ for(const r of ss.cssRules) rules.push(r.selectorText||''); }catch(e){}
+  }
+  const topStripe=rules.some(sel=>sel==='body[data-theme="palestine"]::after');
+  settings.theme='night'; save(); applySettings();
+  await new Promise(r=>setTimeout(r,220));
+  const nightBg=getComputedStyle(logo).backgroundImage;
+  settings.theme='palestine'; save(); applySettings();
+  await new Promise(r=>setTimeout(r,220));
+  return {
+    inHeader, topStripe, nightBg,
+    clip:(lg.webkitBackgroundClip||lg.backgroundClip||''),
+    bg:lg.backgroundImage
+  };
+});
+ok('قرص العلم اتنقل جوه الهيدر (النوتش)', headerUi.inHeader===true);
+ok('اسم التطبيق بألوان العلم في ثيم فلسطين',
+   /text/.test(headerUi.clip) && /linear-gradient/.test(headerUi.bg) && /200,\s*16,\s*46|15,\s*122,\s*61/.test(headerUi.bg),
+   headerUi.bg.slice(0,70));
+ok('اسم التطبيق في باقي الثيمات من غير ألوان العلم', !/200,\s*16,\s*46/.test(headerUi.nightBg), headerUi.nightBg);
+ok('شريط الألوان اللي فوق خالص اتشال', headerUi.topStripe===false);
+
 const veil=await p.evaluate(async()=>{
   const light=getComputedStyle(document.documentElement).getPropertyValue('--card-veil').trim();
   settings.theme='neon'; save(); applySettings();
