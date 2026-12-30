@@ -202,6 +202,8 @@ jobs:
       - name: التحقق من توقيع الـAPK (release ولا debug)
         if: always()
         working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
@@ -218,6 +220,21 @@ jobs:
               echo "::notice::الـAPK موقّع بـ release key ✅"
             fi
             echo "$OUT" | grep -iE "certificate DN|SHA-256" | head -3 | while IFS= read -r l; do echo "::notice::$l"; done
+            # نلخّص التوقيع في تعليق على الـPR عشان يبان لصاحب المستودع بوضوح
+            PRN="${{ github.event.pull_request.number }}"
+            if [ -n "$PRN" ]; then
+              {
+                if echo "$OUT" | grep -qi "CN=Android Debug"; then
+                  echo "### توقيع الـAPK: debug ⚠️"
+                else
+                  echo "### توقيع الـAPK: release key ✅"
+                fi
+                echo '```'
+                echo "$OUT" | grep -iE "Signer|certificate DN|SHA-256|verified" | head -6
+                echo '```'
+              } > /tmp/sig.md
+              gh pr comment "$PRN" --body-file /tmp/sig.md || true
+            fi
           else
             echo "::warning::مش لاقي apksigner أو الـAPK للتحقق"
           fi
