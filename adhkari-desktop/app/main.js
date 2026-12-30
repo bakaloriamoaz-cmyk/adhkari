@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, shell, protocol, session, dialog } = require("electron");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
@@ -14,6 +15,23 @@ const { pathToFileURL } = require("url");
 
 const SMOKE = process.argv.includes("--smoke-test") || process.env.ADHKARI_SMOKE_TEST === "1";
 const SAFE_MODE = process.argv.includes("--safe-mode") || process.env.ADHKARI_SAFE_MODE === "1";
+const DIAGNOSE = process.argv.includes("--diagnose");
+
+/* مسار بيانات ثابت ومفهوم للجميع: %APPDATA%\Adhkari
+   (قبل كده كان اسم مجلد الحزمة adhkari-desktop) — وبننقل بيانات المستخدم القديمة
+   مرة واحدة عشان العدّادات والإعدادات ما تضيعش. */
+function setupUserData() {
+  try {
+    const appData = app.getPath("appData");
+    const target = path.join(appData, "Adhkari");
+    const legacy = path.join(appData, "adhkari-desktop");
+    if (!fs.existsSync(target) && fs.existsSync(legacy)) {
+      try { fs.cpSync(legacy, target, { recursive: true }); } catch (e) {}
+    }
+    app.setPath("userData", target);
+  } catch (e) { /* لو فشل نكمّل بالافتراضي */ }
+}
+setupUserData();
 
 const ROOT = __dirname;          // جوه app.asar: .../app.asar/app
 let win = null;
@@ -39,6 +57,22 @@ function log(...parts) {
   } catch (e) { /* مفيش لوج = ما نكسرش التطبيق */ }
 }
 
+/* الأجهزة الضعيفة (٣ جيجا أو أقل): بنقفل تسريع الرسوميات تلقائيًا.
+   عملية الـGPU لوحدها بتاخد ٥٠–١٠٠ ميجا، والواجهة كلها CSS خفيف مش محتاجاه —
+   وده بيفرق جدًا على جهاز ٢ جيجا. الوضع الآمن اليدوي بيعمل نفس الحاجة. */
+const LOW_RAM = os.totalmem() < 3 * 1024 * 1024 * 1024;
+
+log(
+  "==== start ====",
+  "electron", process.versions.electron,
+  "chrome", process.versions.chrome,
+  "arch", process.arch,
+  "win", (typeof process.getSystemVersion === "function" ? process.getSystemVersion() : os.release()),
+  "ram", Math.round(os.totalmem() / 1048576) + "MB",
+  "free", Math.round(os.freemem() / 1048576) + "MB",
+  "safe-mode", (SAFE_MODE || LOW_RAM) ? "on" : "off"
+);
+
 process.on("uncaughtException", (err) => {
   log("uncaughtException:", err && (err.stack || err.message) || String(err));
   if (!SMOKE) {
@@ -53,9 +87,7 @@ process.on("unhandledRejection", (err) => {
   log("unhandledRejection:", err && (err.stack || err.message) || String(err));
 });
 
-/* في الوضع الآمن بنوقف تسريع الرسوميات — ده أهم حل لشاشة سودا على أجهزة
-   كروت الشاشة بتاعتها قديمة أو تعريفاتها مكسورة. */
-if (SAFE_MODE) app.disableHardwareAcceleration();
+if (SAFE_MODE || LOW_RAM) app.disableHardwareAcceleration();
 
 /* استهلاك ذاكرة أقل للأجهزة الضعيفة (2 جيجا أو أقل) */
 app.commandLine.appendSwitch("js-flags", "--max-old-space-size=256 --max-semi-space-size=4");
@@ -113,6 +145,24 @@ async function serveAppUrl(req) {
     log("serve 404:", file, e && e.code);
     return new Response("not found", { status: 404 });
   }
+}
+
+function registerAppProtocol() {
+  if (typeof protocol.handle === "function" && typeof Response === "function") {
+    protocol.handle("app", serveAppUrl);
+    log("protocol: app:// via handle()");
+    return;
+  }
+  /* Electron 21/22 (نسخة ويندوز 7/8) مفيهمش protocol.handle ولا Response عام */
+  protocol.registerBufferProtocol("app", (req, cb) => {
+    const file = pathFromAppUrl(req.url);
+    if (!file) return cb({ error: -6 });
+    fs.readFile(file, (err, data) => {
+      if (err) { log("serve 404:", file, err && err.code); return cb({ error: -6 }); }
+      cb({ mimeType: MIME[path.extname(file).toLowerCase()] || "application/octet-stream", data });
+    });
+  }, (err) => { if (err) log("registerBufferProtocol failed:", err && err.message); });
+  log("protocol: app:// via registerBufferProtocol()");
 }
 
 function missingWebFiles() {
@@ -229,32 +279,94 @@ function smokeResult(ok, extra) {
   smokeOut(msg);
   app.exit(ok ? 0 : 1);
 }
+const PAGE_PROBE = `(() => {
+  const b = document.body;
+  return {
+    title: document.title,
+    bodyLen: b ? b.innerText.trim().length : 0,
+    cards: document.querySelectorAll('.card, .dhikr-card, #card').length,
+    bg: getComputedStyle(document.body).backgroundColor,
+    url: location.href
+  };
+})()`;
+
+async function probePage() {
+  await new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    win.webContents.once("did-finish-load", finish);
+    setTimeout(finish, 15000);
+  });
+  await new Promise((r) => setTimeout(r, 1200));
+  try {
+    /* لو الـrenderer علّق لأي سبب، ما نستناش للأبد */
+    return await Promise.race([
+      win.webContents.executeJavaScript(PAGE_PROBE),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("probe timeout")), 8000))
+    ]);
+  } catch (e) {
+    log("probe failed:", e && e.message);
+    return { error: String(e && e.message) };
+  }
+}
+
 async function runSmoke() {
   log("smoke test start");
-  win.webContents.once("did-finish-load", async () => {
-    try {
-      await new Promise((r) => setTimeout(r, 1200));
-      const info = await win.webContents.executeJavaScript(
-        `(() => {
-          const b = document.body;
-          return {
-            title: document.title,
-            bodyLen: b ? b.innerText.trim().length : 0,
-            cards: document.querySelectorAll('.card, .dhikr-card, #card').length,
-            bg: getComputedStyle(document.body).backgroundColor,
-            url: location.href
-          };
-        })()`
-      );
-      const ok = !!(info && info.bodyLen > 40);
-      log("smoke info:", JSON.stringify(info));
-      smokeResult(ok, JSON.stringify(info));
-    } catch (e) {
-      log("smoke evaluate failed:", e && e.message);
-      smokeResult(false, String(e && e.message));
-    }
-  });
-  setTimeout(() => { log("smoke timeout"); smokeResult(false, "timeout"); }, 25000);
+  /* ساعة أمان: مهما حصل، لازم نرجّع نتيجة ونقفل — عشان الـCI ما يعلّقش */
+  const watchdog = setTimeout(() => { log("smoke watchdog"); smokeResult(false, "watchdog"); }, 40000);
+  const info = await probePage();
+  clearTimeout(watchdog);
+  const ok = !!(info && !info.error && info.bodyLen > 40);
+  log("smoke info:", JSON.stringify(info));
+  smokeResult(ok, JSON.stringify(info));
+}
+
+/* --diagnose: بيكتب ملف تقرير على سطح المكتب المستخدم يبعته، وبيوضّح السبب
+   لو البرنامج مش قادر يفتح الواجهة على جهازه. */
+async function runDiagnose() {
+  log("diagnose start");
+  const info = await probePage();
+  const lines = [];
+  const add = (...a) => lines.push(a.join(" "));
+  add("أذكاري — تقرير تشخيص");
+  add("التاريخ:", new Date().toISOString());
+  add("");
+  add("نسخة ويندوز:", (typeof process.getSystemVersion === "function" ? process.getSystemVersion() : os.release()));
+  add("المعمارية:", process.arch, "/", os.arch());
+  add("الذاكرة الكلية:", Math.round(os.totalmem() / 1048576), "ميجا · المتاح:", Math.round(os.freemem() / 1048576), "ميجا");
+  add("Electron:", process.versions.electron, "· Chrome:", process.versions.chrome);
+  add("الوضع الآمن:", (SAFE_MODE || LOW_RAM) ? "مفعّل" + (LOW_RAM ? " (تلقائي: ذاكرة أقل من ٣ جيجا)" : "") : "مقفول");
+  add("مجلد البيانات:", app.getPath("userData"));
+  add("ملف السجل:", logPath());
+  add("ملفات الواجهة:", missingWebFiles() ? "ناقصة ✖" : "موجودة ✔");
+  try { add("حالة تسريع الرسوميات:", JSON.stringify(app.getGPUFeatureStatus())); } catch (e) { add("GPU: غير متاح"); }
+  add("");
+  add("نتيجة فحص الشاشة:", JSON.stringify(info));
+  const okNow = !!(info && !info.error && info.bodyLen > 40);
+  add("الخلاصة:", okNow ? "الواجهة اتحمّلت تمام ✔" : "الواجهة مش بتحمّل ✖ (جرّب --safe-mode)");
+  add("");
+  add("لو الواجهة مش بتحمّل: جرّب تشغيل البرنامج بـ --safe-mode، وبعدها ابعت الملف ده.");
+
+  let out = null;
+  try {
+    const desktop = app.getPath("desktop");
+    out = path.join(desktop, "Adhkari-تقرير.txt");
+    fs.writeFileSync(out, lines.join("\n"), "utf8");
+  } catch (e) {
+    out = logPath();
+    log("diagnose write failed:", e && e.message);
+  }
+  if (!SMOKE) {
+    dialog.showMessageBox({
+      type: okNow ? "info" : "warning",
+      title: "أذكاري — تقرير التشخيص",
+      message: okNow ? "الواجهة شغالة تمام ✅" : "الواجهة مش بتحمّل ❌",
+      detail: "التقرير اتحفظ في:\n" + (out || "(غير متاح)") + "\n\nابعت الملف ده لو محتاج مساعدة.",
+      buttons: ["تمام"]
+    }).then(() => { try { if (out) shell.showItemInFolder(out); } catch (e) {} app.exit(0); });
+  } else {
+    app.exit(0);
+  }
 }
 
 /* ------------------------- التشغيل ------------------------- */
@@ -263,7 +375,7 @@ app.whenReady().then(() => {
 
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(false));
 
-  protocol.handle("app", serveAppUrl);
+  registerAppProtocol();
 
   if (missingWebFiles()) {
     const msg = "ملفات الواجهة ناقصة (index.html مش موجود جوه التطبيق)";
@@ -278,6 +390,7 @@ app.whenReady().then(() => {
 
   createWindow();
   if (SMOKE) runSmoke();
+  else if (DIAGNOSE) runDiagnose();
 
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 }).catch((e) => {

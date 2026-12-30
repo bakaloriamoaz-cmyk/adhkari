@@ -107,23 +107,39 @@ jobs:
           PORTABLE=$(ls dist/*portable.exe 2>/dev/null | head -1)
           echo "unpacked=$UNPACKED"
           echo "portable=$PORTABLE"
+          echo "OUT=$OUT"
 
-          ADHKARI_SMOKE_OUT="$OUT/smoke-unpacked.txt" run_timeout 60 "$UNPACKED" --smoke-test
+          ADHKARI_SMOKE_OUT="$OUT/smoke-unpacked.txt" run_timeout 60 "$UNPACKED" --smoke-test > app-out-unpacked.txt 2>&1
           C1=$?
           echo "--- unpacked exit=$C1 ---"; cat smoke-unpacked.txt 2>/dev/null || true
 
-          ADHKARI_SMOKE_OUT="$OUT/smoke-portable.txt" run_timeout 90 "$PORTABLE" --smoke-test
+          ADHKARI_SMOKE_OUT="$OUT/smoke-portable.txt" run_timeout 90 "$PORTABLE" --smoke-test > app-out-portable.txt 2>&1
           C2=$?
           echo "--- portable exit=$C2 ---"; cat smoke-portable.txt 2>/dev/null || true
 
           if [ "$C1" -ne 0 ] || [ "$C2" -ne 0 ]; then
             echo "::error::التطبيق المغلّف مش بيفتح (unpacked=$C1 · portable=$C2)"
             if [ -n "${{ github.event.pull_request.number }}" ]; then
+              APPD="$(cygpath -u "$APPDATA" 2>/dev/null || echo "$APPDATA")"
+              LOGD="$APPD/Adhkari/log.txt"
+              [ -f "$LOGD" ] || LOGD="$APPD/adhkari-desktop/log.txt"
               {
                 echo "### فشل فحص التشغيل (Windows smoke test) 🔴"
+                echo ""
+                echo "أكواد الخروج: unpacked=\`$C1\` · portable=\`$C2\`"
                 echo '```'
+                ls -l smoke-*.txt 2>/dev/null || echo "(مفيش ملفات smoke اتكتبت)"
                 cat smoke-unpacked.txt 2>/dev/null || true
                 cat smoke-portable.txt 2>/dev/null || true
+                echo '```'
+                echo "### مخرجات البرنامج (stdout/stderr)"
+                echo '```'
+                echo "- unpacked ----"; tail -c 1200 app-out-unpacked.txt 2>/dev/null || echo "(فاضي)"
+                echo "- portable ----"; tail -c 1200 app-out-portable.txt 2>/dev/null || echo "(فاضي)"
+                echo '```'
+                echo "### آخر سطور لوج البرنامج"
+                echo '```'
+                tail -c 2500 "$LOGD" 2>/dev/null || echo "(مفيش لوج: $LOGD · APPDATA=$APPDATA)"
                 echo '```'
               } > smoke-comment.md
               gh pr comment "${{ github.event.pull_request.number }}" --body-file smoke-comment.md || true
@@ -143,12 +159,25 @@ jobs:
             gh pr comment "${{ github.event.pull_request.number }}" --body-file smoke-ok.md || true
           fi
 
+      - name: حزمة ZIP جاهزة للفك (خطة بديلة لو البورتابل مش بيفتح)
+        working-directory: adhkari-desktop
+        run: |
+          set +e
+          VER=$(node -p "require('./package.json').version")
+          NAME="Adhkari-$VER-${{ matrix.arch }}"
+          rm -rf "dist/$NAME" "dist/$NAME-windows.zip"
+          cp -r dist/win-unpacked "dist/$NAME"
+          # PowerShell موجود على كل رنرات ويندوز — أضمن من zip/7z
+          powershell -NoProfile -Command "Compress-Archive -Path 'dist/$NAME' -DestinationPath 'dist/$NAME-windows.zip' -CompressionLevel Optimal"
+          ls -lh dist/*.zip || true
+
       - name: رفع الملفات الناتجة
         uses: actions/upload-artifact@v4
         with:
           name: Adhkari-Windows-${{ matrix.arch }}
           path: |
             adhkari-desktop/dist/*.exe
+            adhkari-desktop/dist/*.zip
           if-no-files-found: error
 
       - name: نشر على Releases (عند وسم v*)
@@ -160,11 +189,11 @@ jobs:
           # اللحظة على نفس الوسم — فالإنشاء ممكن يتعارض. بنعيد المحاولة بدل ما نفشل.
           for i in 1 2 3 4 5 6; do
             if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-              if gh release upload "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe --clobber; then
+              if gh release upload "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe adhkari-desktop/dist/*.zip --clobber; then
                 echo "::notice::اترفع على $GITHUB_REF_NAME (محاولة $i)"; exit 0
               fi
             else
-              if gh release create "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe \
+              if gh release create "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe adhkari-desktop/dist/*.zip \
                    --title "أذكاري $GITHUB_REF_NAME" \
                    --notes "نسخة أندرويد (APK) + نسخة ويندوز: بورتابل + سيت اب (x64 · ia32 · arm64)"; then
                 echo "::notice::الـRelease اتعمل (محاولة $i)"; exit 0
