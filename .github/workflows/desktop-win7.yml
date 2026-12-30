@@ -1,0 +1,95 @@
+name: بناء ويندوز 7/8 (نسخة قديمة خفيفة)
+
+# نسخة إضافية للأجهزة القديمة جدًا: Electron 22 هو آخر إصدار بيدعم ويندوز 7 SP1 / 8 / 8.1،
+# وبيتبني 32-بت فقط (ia32) لأنه بيشتغل على 32 و 64.
+# بتتبني عند الوسم v* أو يدويًا من تبويب Actions.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: [ "v*" ]
+
+jobs:
+  win7:
+    name: ويندوز 7/8 — ia32 (بورتابل)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: إعداد Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تثبيت الحزم
+        working-directory: adhkari-desktop
+        run: npm install --no-audit --no-fund
+
+      - name: تنزيل Electron 22 (آخر نسخة بتدعم ويندوز 7/8)
+        working-directory: adhkari-desktop
+        run: |
+          npm install --no-save electron@22.3.27 --no-audit --no-fund
+          echo "Electron المستخدم: $(node -p "require('electron/package.json').version")"
+
+      - name: توليد الواجهة من المصدر الوحيد
+        working-directory: adhkari-desktop
+        run: npm run sync
+
+      - name: بناء نسخة ويندوز 7/8
+        working-directory: adhkari-desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          set +e
+          npx electron-builder --win portable --ia32 --publish never \
+            '-c.portable.artifactName=Adhkari-${version}-win7-ia32-portable.${ext}' > build.log 2>&1
+          code=$?
+          echo "exit=$code"
+          tail -30 build.log
+          if [ $code -ne 0 ]; then
+            echo "::error::فشل بناء نسخة ويندوز 7/8 — أهم أسطر الخطأ:"
+            grep -aiE "error|⨯|cannot|failed|not found|EPERM|ENOENT" build.log | tail -12 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit $code
+
+      - name: عرض الملفات الناتجة
+        if: always()
+        working-directory: adhkari-desktop
+        run: ls -lh dist/*.exe || true
+
+      - name: رفع الملف الناتج
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adhkari-Windows7
+          path: adhkari-desktop/dist/*win7*.exe
+          if-no-files-found: error
+
+      - name: نشر على Releases (عند وسم v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              if gh release upload "$GITHUB_REF_NAME" adhkari-desktop/dist/*win7*.exe --clobber; then
+                echo "::notice::نسخة ويندوز 7/8 اترفعت (محاولة $i)"; exit 0
+              fi
+            else
+              if gh release create "$GITHUB_REF_NAME" adhkari-desktop/dist/*win7*.exe \
+                   --title "أذكاري $GITHUB_REF_NAME" \
+                   --notes "نسخ أذكاري: أندرويد (APK) · ويندوز 10/11 (x64 · ia32 · arm64) · ويندوز 7/8 (ia32) · نسخة المتصفح"; then
+                echo "::notice::الـRelease اتعمل (محاولة $i)"; exit 0
+              fi
+            fi
+            sleep 15
+          done
+          echo "::error::تعذّر الرفع على الـRelease"
+          exit 1
