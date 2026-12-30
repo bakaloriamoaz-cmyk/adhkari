@@ -59,6 +59,43 @@ const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : '
   const cleared = await p.evaluate(() => !document.querySelector('.ring').classList.contains('ps-tap'));
   ok('الحركة بتترجع لحالتها بعد ما تخلص', cleared === true);
 
+  /* ٣.١) خط العدّاد: نفس حركة باقي الثيمات (stroke-dashoffset بانتقال ناعم) */
+  const line = await p.evaluate(() => {
+    const c = document.getElementById('ringProg');
+    const cs = getComputedStyle(c);
+    const afterCs = getComputedStyle(document.querySelector('.ring'), '::after');
+    return {
+      stroke: cs.stroke,
+      transProp: cs.transitionProperty,
+      transDur: cs.transitionDuration,
+      svgZ: getComputedStyle(document.querySelector('.ring svg')).zIndex,
+      afterContent: afterCs.content,
+      afterMask: afterCs.maskImage || afterCs.webkitMaskImage || 'none'
+    };
+  });
+  ok('خط العدّاد ظاهر في ثيم فلسطين (مش transparent)', line.stroke !== 'rgba(0, 0, 0, 0)' && line.stroke !== 'none', line.stroke);
+  ok('الخط بيلون بتدرّج العلم', /psRingGrad/.test(line.stroke), line.stroke);
+  ok('للخط نفس انتقال باقي الثيمات (stroke-dashoffset)', /stroke-dashoffset/.test(line.transProp) && line.transDur === '0.3s',
+     `${line.transProp} ${line.transDur}`);
+  ok('الخط فوق قرص العلم', Number(line.svgZ) > 0, line.svgZ);
+  ok('قوس الـmask القديم اتشال (مفيش قوس مزدوج)', line.afterMask === 'none',
+     `${line.afterContent} | ${line.afterMask}`);
+
+  /* ٣.٢) نفس الدوسة بتحرّك الخط (stroke-dashoffset بيقل) */
+  const lineTap = await p.evaluate(async () => {
+    const c = document.getElementById('ringProg');
+    const idx = viewList.findIndex(d => (d.count | 0) >= 5);
+    current = idx < 0 ? 0 : idx;
+    done = 0; finished = false; render();
+    await new Promise(r => setTimeout(r, 60));
+    const before = parseFloat(c.style.strokeDashoffset || '0');
+    document.getElementById('dhikrCard').click();
+    await new Promise(r => setTimeout(r, 60));
+    const after = parseFloat(c.style.strokeDashoffset || '0');
+    return { before, after };
+  });
+  ok('الدوسة بتحرّك خط العدّاد', lineTap.after < lineTap.before, `${lineTap.before} → ${lineTap.after}`);
+
   /* ٤) مؤشر تقدّم العلم بيتحرك مع العدّاد */
   const prog = await p.evaluate(async () => {
     /* نختار ذكر عدده أكبر من ٥ عشان التقدّم يبان بوضوح */

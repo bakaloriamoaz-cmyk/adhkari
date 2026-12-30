@@ -162,20 +162,31 @@ const ringInfo=await p.evaluate(async()=>{
     afterImg:/ring-flag\.png/.test(after.backgroundImage||''),
     mask:(after.maskImage||after.webkitMaskImage||''),
     loaded:img.naturalWidth>0,
+    progStroke:/psRingGrad/.test(getComputedStyle(document.getElementById('ringProg')).stroke||''),
+    stroke:getComputedStyle(document.getElementById('ringProg')).stroke,
     numGrad:/linear-gradient/.test(num.backgroundImage||''),
     numGreen:/15,\s*122,\s*70|18,\s*167,\s*94/.test(num.backgroundImage||'')
   };
 });
-ok('حلقة العدّاد مرسومة بشكل العلم (صورة دائرية)', ringInfo.beforeImg===true && ringInfo.afterImg===true && ringInfo.loaded===true);
-const ringMaskMoves=await p.evaluate(async()=>{
-  const ring=document.querySelector('.ring');
-  const m0=(getComputedStyle(ring,'::after').maskImage||'');
-  ring.style.setProperty('--ps-prog',50);
-  await new Promise(r=>setTimeout(r,260));
-  const m1=(getComputedStyle(ring,'::after').maskImage||'');
-  return {conic:/conic-gradient/.test(m0), changed:m0!==m1, m1:m1.slice(0,50)};
+ok('حلقة العدّاد مرسومة بشكل العلم (صورة دائرية)', ringInfo.beforeImg===true && ringInfo.loaded===true);
+ok('خط العدّاد بقى هو خط الـSVG بتدرّج العلم', ringInfo.progStroke===true, ringInfo.stroke);
+const ringLineMoves=await p.evaluate(async()=>{
+  const prog=document.getElementById('ringProg');
+  const cs=getComputedStyle(prog);
+  const idx=viewList.findIndex(d=>(d.count|0)>=4);
+  current=idx<0?0:idx; done=0; finished=false; render();
+  await new Promise(r=>setTimeout(r,120));
+  const d0=parseFloat(prog.style.strokeDashoffset||'0');
+  document.getElementById('dhikrCard').click();
+  await new Promise(r=>setTimeout(r,120));
+  const d1=parseFloat(prog.style.strokeDashoffset||'0');
+  return {
+    trans:/stroke-dashoffset/.test(cs.transitionProperty) && cs.transitionDuration==='0.3s',
+    moved:d1<d0, d0, d1
+  };
 });
-ok('الجزء المضيء بيتحرك مع عدّاد التسبيح', ringMaskMoves.conic===true && ringMaskMoves.changed===true, ringMaskMoves.m1);
+ok('خط العدّاد بيتحرك مع التسبيح بنفس انتقال باقي الثيمات', ringLineMoves.trans===true && ringLineMoves.moved===true,
+   `${ringLineMoves.d0} → ${ringLineMoves.d1}`);
 ok('رقم العدّاد بتدرّج أخضر', ringInfo.numGrad===true && ringInfo.numGreen===true);
 
 const ringMoves=await p.evaluate(async()=>{

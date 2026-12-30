@@ -121,11 +121,24 @@ ok('والرقم بينبض مع التسبيحة', anim.pop===true);
 ok('والتقدّم بيتحدّث على الحلقة', parseFloat(anim.prog)>0, 'prog='+anim.prog);
 
 const sweep=await p.evaluate(async()=>{
-  const ring=document.querySelector('.ring');
-  const a=getComputedStyle(ring,'::after');
-  return {mask:/conic-gradient/.test(a.maskImage||''), dur:a.transitionDuration};
+  /* خط العدّاد بقى هو خط الـSVG: نفس انتقال stroke-dashoffset بتاع باقي الثيمات */
+  const prog=document.getElementById('ringProg');
+  const cs=getComputedStyle(prog);
+  const idx=viewList.findIndex(d=>(d.count|0)>=4);
+  current=idx<0?0:idx; done=0; finished=false; render();
+  await new Promise(r=>setTimeout(r,120));
+  const d0=parseFloat(prog.style.strokeDashoffset||'0');
+  document.getElementById('dhikrCard').click();
+  await new Promise(r=>setTimeout(r,120));
+  const d1=parseFloat(prog.style.strokeDashoffset||'0');
+  return {
+    grad:/psRingGrad/.test(cs.stroke||''),
+    trans:/stroke-dashoffset/.test(cs.transitionProperty||'') && cs.transitionDuration==='0.3s',
+    dur:cs.transitionDuration, moved:d1<d0, d0, d1
+  };
 });
-ok('شكل العلم بيكمل حركته مع التقدّم (mask مخروطي + انتقال)', sweep.mask===true, sweep.dur);
+ok('خط العدّاد بيكمل حركته مع التقدّم (تدرّج العلم + انتقال ناعم)',
+   sweep.grad===true && sweep.trans===true && sweep.moved===true, `${sweep.dur} | ${sweep.d0}→${sweep.d1}`);
 
 /* ===== 7) الستايل الجديد بالكامل (مش نفس القديم) ===== */
 const style=await p.evaluate(async()=>{

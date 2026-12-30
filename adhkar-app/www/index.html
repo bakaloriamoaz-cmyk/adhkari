@@ -200,23 +200,23 @@ input,textarea,select{font-family:inherit}
 @keyframes psBreathe{0%,100%{opacity:.30}50%{opacity:.50}}
 @keyframes psSheen{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 [data-theme="palestine"] .ring{will-change:transform;transform:translateZ(0);border-radius:50%}
-[data-theme="palestine"] .ring::before,
-[data-theme="palestine"] .ring::after{
+/* قرص العلم اللي ورا الحلقة (زينة ثابتة) */
+[data-theme="palestine"] .ring::before{
   content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
   background:url("img/ring-flag.png") center/cover no-repeat;
+  opacity:.40;z-index:0;
 }
-[data-theme="palestine"] .ring::before{opacity:.40;z-index:0}
-[data-theme="palestine"] .ring::after{
-  z-index:1;
-  -webkit-mask:conic-gradient(#000 calc(var(--ps-prog,0) * 1%),transparent 0);
-  mask:conic-gradient(#000 calc(var(--ps-prog,0) * 1%),transparent 0);
-  transition:-webkit-mask .38s cubic-bezier(.22,.9,.28,1),mask .38s cubic-bezier(.22,.9,.28,1);
-}
+/* ملاحظة: كان هنا قوس علم متحرّك بـmask على ::after — الـmask مش بيتعمل له
+   transition في أي متصفح، فكان بيتقفّل خطوة واحدة بدل ما يتحرّك زي باقي الثيمات.
+   بقى القوس هو خط الـSVG نفسه (تحت) فبقى ليه نفس حركة باقي الستايلات. */
 @media (prefers-reduced-motion:no-preference){
   [data-theme="palestine"] .ring::before{animation:psBreathe 3.6s ease-in-out infinite}
 }
-[data-theme="palestine"] .ring .track,
-[data-theme="palestine"] .ring .prog{stroke:transparent}
+/* خط الـSVG فوق قرص العلم عشان يبان واضح */
+[data-theme="palestine"] .ring svg{position:relative;z-index:1}
+/* خط العدّاد: نفس حركة باقي الثيمات بالظبط — stroke-dashoffset بانتقال ناعم
+   (.ring .prog فيها transition:stroke-dashoffset .3s ease)، واللون تدرّج العلم. */
+[data-theme="palestine"] .ring .prog{stroke:url(#psRingGrad)}
 [data-theme="palestine"] .ring-num{z-index:3}
 
 /* ===== حركة العدّاد في ثيم فلسطين (زي باقي الثيمات + طابع العلم) =====
