@@ -108,19 +108,20 @@ jobs:
           echo "unpacked=$UNPACKED"
           echo "portable=$PORTABLE"
 
-          ADHKARI_SMOKE_OUT="$OUT/smoke-unpacked.txt" run_timeout 60 "$UNPACKED" --smoke-test
+          ADHKARI_SMOKE_OUT="$OUT/smoke-unpacked.txt" run_timeout 60 "$UNPACKED" --smoke-test > app-out-unpacked.txt 2>&1
           C1=$?
           echo "--- unpacked exit=$C1 ---"; cat smoke-unpacked.txt 2>/dev/null || true
 
-          ADHKARI_SMOKE_OUT="$OUT/smoke-portable.txt" run_timeout 90 "$PORTABLE" --smoke-test
+          ADHKARI_SMOKE_OUT="$OUT/smoke-portable.txt" run_timeout 90 "$PORTABLE" --smoke-test > app-out-portable.txt 2>&1
           C2=$?
           echo "--- portable exit=$C2 ---"; cat smoke-portable.txt 2>/dev/null || true
 
           if [ "$C1" -ne 0 ] || [ "$C2" -ne 0 ]; then
             echo "::error::التطبيق المغلّف مش بيفتح (unpacked=$C1 · portable=$C2)"
             if [ -n "${{ github.event.pull_request.number }}" ]; then
-              LOGD="$APPDATA/Adhkari/log.txt"
-              [ -f "$LOGD" ] || LOGD="$APPDATA/adhkari-desktop/log.txt"
+              APPD="$(cygpath -u "$APPDATA" 2>/dev/null || echo "$APPDATA")"
+              LOGD="$APPD/Adhkari/log.txt"
+              [ -f "$LOGD" ] || LOGD="$APPD/adhkari-desktop/log.txt"
               {
                 echo "### فشل فحص التشغيل (Windows smoke test) 🔴"
                 echo ""
