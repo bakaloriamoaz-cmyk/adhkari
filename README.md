@@ -131,8 +131,8 @@ npm run package:win:setup        # السيت اب بس
 ```
 
 الناتج في `adhkari-desktop/dist/`:
-- `Adhkari-1.10.0-x64-portable.exe` — ملف واحد بدون تثبيت.
-- `Adhkari-1.10.0-x64-setup.exe` — مثبّت (اختيار مجلد التثبيت + اختصار سطح المكتب وقائمة ابدأ).
+- `Adhkari-1.10.1-x64-portable.exe` — ملف واحد بدون تثبيت.
+- `Adhkari-1.10.1-x64-setup.exe` — مثبّت (اختيار مجلد التثبيت + اختصار سطح المكتب وقائمة ابدأ).
 - نفس الاتنين لـ `ia32` و`arm64`.
 
 > للبناء لمعمارية واحدة: `npx electron-builder --win --x64` (أو `--ia32` / `--arm64`).
