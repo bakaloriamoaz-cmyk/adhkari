@@ -149,6 +149,7 @@ jobs:
           ls -lh /tmp/Adhkari.apk
 
       - name: تسمية الملف بالنسخة
+        working-directory: .      # الـjob افتراضيًا جوّه adhkar-app
         run: |
           VER=$(node -p "require('./adhkar-app/package.json').version")
           mv /tmp/Adhkari.apk "/tmp/Adhkari-$VER.apk"
