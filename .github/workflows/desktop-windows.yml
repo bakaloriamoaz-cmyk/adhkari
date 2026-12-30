@@ -119,11 +119,20 @@ jobs:
           if [ "$C1" -ne 0 ] || [ "$C2" -ne 0 ]; then
             echo "::error::التطبيق المغلّف مش بيفتح (unpacked=$C1 · portable=$C2)"
             if [ -n "${{ github.event.pull_request.number }}" ]; then
+              LOGD="$APPDATA/Adhkari/log.txt"
+              [ -f "$LOGD" ] || LOGD="$APPDATA/adhkari-desktop/log.txt"
               {
                 echo "### فشل فحص التشغيل (Windows smoke test) 🔴"
+                echo ""
+                echo "أكواد الخروج: unpacked=\`$C1\` · portable=\`$C2\`"
                 echo '```'
+                ls -l smoke-*.txt 2>/dev/null || echo "(مفيش ملفات smoke اتكتبت)"
                 cat smoke-unpacked.txt 2>/dev/null || true
                 cat smoke-portable.txt 2>/dev/null || true
+                echo '```'
+                echo "### آخر سطور لوج البرنامج"
+                echo '```'
+                tail -c 2500 "$LOGD" 2>/dev/null || echo "(مفيش لوج: $LOGD · APPDATA=$APPDATA)"
                 echo '```'
               } > smoke-comment.md
               gh pr comment "${{ github.event.pull_request.number }}" --body-file smoke-comment.md || true
