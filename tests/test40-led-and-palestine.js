@@ -1,6 +1,6 @@
 /* فحوصات: هالة الليد المستقلة + وضوح النص في النيون + خلفيات ثيم فلسطين + أيقونة الثيم */
 const {chromium}=require('playwright');
-const APP='file:///home/user/adhkar-app/www/index.html';
+const APP = 'file://' + require('path').join(__dirname, '..', 'adhkar-app', 'www', 'index.html');
 let pass=0,fail=0;
 const ok=(n,c,x='')=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n+(x?'  → '+x:''));};
 
@@ -162,20 +162,31 @@ const ringInfo=await p.evaluate(async()=>{
     afterImg:/ring-flag\.png/.test(after.backgroundImage||''),
     mask:(after.maskImage||after.webkitMaskImage||''),
     loaded:img.naturalWidth>0,
+    progStroke:/psRingGrad/.test(getComputedStyle(document.getElementById('ringProg')).stroke||''),
+    stroke:getComputedStyle(document.getElementById('ringProg')).stroke,
     numGrad:/linear-gradient/.test(num.backgroundImage||''),
     numGreen:/15,\s*122,\s*70|18,\s*167,\s*94/.test(num.backgroundImage||'')
   };
 });
-ok('حلقة العدّاد مرسومة بشكل العلم (صورة دائرية)', ringInfo.beforeImg===true && ringInfo.afterImg===true && ringInfo.loaded===true);
-const ringMaskMoves=await p.evaluate(async()=>{
-  const ring=document.querySelector('.ring');
-  const m0=(getComputedStyle(ring,'::after').maskImage||'');
-  ring.style.setProperty('--ps-prog',50);
-  await new Promise(r=>setTimeout(r,260));
-  const m1=(getComputedStyle(ring,'::after').maskImage||'');
-  return {conic:/conic-gradient/.test(m0), changed:m0!==m1, m1:m1.slice(0,50)};
+ok('حلقة العدّاد مرسومة بشكل العلم (صورة دائرية)', ringInfo.beforeImg===true && ringInfo.loaded===true);
+ok('خط العدّاد بقى هو خط الـSVG بتدرّج العلم', ringInfo.progStroke===true, ringInfo.stroke);
+const ringLineMoves=await p.evaluate(async()=>{
+  const prog=document.getElementById('ringProg');
+  const cs=getComputedStyle(prog);
+  const idx=viewList.findIndex(d=>(d.count|0)>=4);
+  current=idx<0?0:idx; done=0; finished=false; render();
+  await new Promise(r=>setTimeout(r,120));
+  const d0=parseFloat(prog.style.strokeDashoffset||'0');
+  document.getElementById('dhikrCard').click();
+  await new Promise(r=>setTimeout(r,120));
+  const d1=parseFloat(prog.style.strokeDashoffset||'0');
+  return {
+    trans:/stroke-dashoffset/.test(cs.transitionProperty) && cs.transitionDuration==='0.3s',
+    moved:d1<d0, d0, d1
+  };
 });
-ok('الجزء المضيء بيتحرك مع عدّاد التسبيح', ringMaskMoves.conic===true && ringMaskMoves.changed===true, ringMaskMoves.m1);
+ok('خط العدّاد بيتحرك مع التسبيح بنفس انتقال باقي الثيمات', ringLineMoves.trans===true && ringLineMoves.moved===true,
+   `${ringLineMoves.d0} → ${ringLineMoves.d1}`);
 ok('رقم العدّاد بتدرّج أخضر', ringInfo.numGrad===true && ringInfo.numGreen===true);
 
 const ringMoves=await p.evaluate(async()=>{
@@ -206,6 +217,35 @@ const crest=await p.evaluate(async()=>{
 });
 ok('أيقونة العلم ظاهرة في ثيم فلسطين بس', crest.display==='block' && crest.night==='none', crest.display+'/'+crest.night);
 ok('صورة الأيقونة محمّلة فعليًا', /ps-icon\.png$/.test(crest.src) && crest.loaded===true, crest.src);
+
+/* ===== 6.1) قرص العلم جوه النوتش + اسم التطبيق بألوان العلم + مفيش شريط فوق ===== */
+const headerUi=await p.evaluate(async()=>{
+  const crestEl=document.querySelector('.ps-crest');
+  const inHeader=!!(crestEl && crestEl.closest('.topbar'));
+  const logo=document.querySelector('.logo-word');
+  const lg=getComputedStyle(logo);
+  const rules=[];
+  for(const ss of document.styleSheets){
+    try{ for(const r of ss.cssRules) rules.push(r.selectorText||''); }catch(e){}
+  }
+  const topStripe=rules.some(sel=>sel==='body[data-theme="palestine"]::after');
+  settings.theme='night'; save(); applySettings();
+  await new Promise(r=>setTimeout(r,220));
+  const nightBg=getComputedStyle(logo).backgroundImage;
+  settings.theme='palestine'; save(); applySettings();
+  await new Promise(r=>setTimeout(r,220));
+  return {
+    inHeader, topStripe, nightBg,
+    clip:(lg.webkitBackgroundClip||lg.backgroundClip||''),
+    bg:lg.backgroundImage
+  };
+});
+ok('قرص العلم اتنقل جوه الهيدر (النوتش)', headerUi.inHeader===true);
+ok('اسم التطبيق بألوان العلم في ثيم فلسطين',
+   /text/.test(headerUi.clip) && /linear-gradient/.test(headerUi.bg) && /200,\s*16,\s*46|15,\s*122,\s*61/.test(headerUi.bg),
+   headerUi.bg.slice(0,70));
+ok('اسم التطبيق في باقي الثيمات من غير ألوان العلم', !/200,\s*16,\s*46/.test(headerUi.nightBg), headerUi.nightBg);
+ok('شريط الألوان اللي فوق خالص اتشال', headerUi.topStripe===false);
 
 const veil=await p.evaluate(async()=>{
   const light=getComputedStyle(document.documentElement).getPropertyValue('--card-veil').trim();

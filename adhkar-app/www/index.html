@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<!-- التكبير مسموح (إتاحة وصول): ما نمنعش زووم النظام ولا تكبير الخط -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e">
 <title>أذكاري — تطبيق الأذكار</title>
 <style>
@@ -145,7 +146,13 @@ input,textarea,select{font-family:inherit}
   border-color:rgba(255,255,255,.09);color:#f4f5f1;
   box-shadow:0 12px 32px rgba(0,0,0,.5)
 }
-[data-theme="palestine"] .logo-word{color:#fbfaf6;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+/* اسم التطبيق بألوان العلم — في ثيم فلسطين بس */
+[data-theme="palestine"] .logo-word{
+  background-image:linear-gradient(to left,#c8102e 0%,#e2455f 18%,#f7f5f1 42%,#12a75e 68%,#12100f 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:#fbfaf6;
+  text-shadow:none;filter:drop-shadow(0 2px 7px rgba(0,0,0,.6));
+}
 [data-theme="palestine"] #headerSub{color:rgba(244,245,241,.60)}
 [data-theme="palestine"] .icon-btn{
   background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#f4f5f1
@@ -199,24 +206,70 @@ input,textarea,select{font-family:inherit}
 @keyframes psBreathe{0%,100%{opacity:.30}50%{opacity:.50}}
 @keyframes psSheen{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 [data-theme="palestine"] .ring{will-change:transform;transform:translateZ(0);border-radius:50%}
-[data-theme="palestine"] .ring::before,
-[data-theme="palestine"] .ring::after{
+/* قرص العلم اللي ورا الحلقة (زينة ثابتة) */
+[data-theme="palestine"] .ring::before{
   content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
   background:url("img/ring-flag.png") center/cover no-repeat;
+  opacity:.40;z-index:0;
 }
-[data-theme="palestine"] .ring::before{opacity:.40;z-index:0}
-[data-theme="palestine"] .ring::after{
-  z-index:1;
-  -webkit-mask:conic-gradient(#000 calc(var(--ps-prog,0) * 1%),transparent 0);
-  mask:conic-gradient(#000 calc(var(--ps-prog,0) * 1%),transparent 0);
-  transition:-webkit-mask .38s cubic-bezier(.22,.9,.28,1),mask .38s cubic-bezier(.22,.9,.28,1);
-}
+/* ملاحظة: كان هنا قوس علم متحرّك بـmask على ::after — الـmask مش بيتعمل له
+   transition في أي متصفح، فكان بيتقفّل خطوة واحدة بدل ما يتحرّك زي باقي الثيمات.
+   بقى القوس هو خط الـSVG نفسه (تحت) فبقى ليه نفس حركة باقي الستايلات. */
 @media (prefers-reduced-motion:no-preference){
   [data-theme="palestine"] .ring::before{animation:psBreathe 3.6s ease-in-out infinite}
 }
-[data-theme="palestine"] .ring .track,
-[data-theme="palestine"] .ring .prog{stroke:transparent}
-[data-theme="palestine"] .ring-num{z-index:2}
+/* خط الـSVG فوق قرص العلم عشان يبان واضح */
+[data-theme="palestine"] .ring svg{position:relative;z-index:1}
+/* خط العدّاد: نفس حركة باقي الثيمات بالظبط — stroke-dashoffset بانتقال ناعم
+   (.ring .prog فيها transition:stroke-dashoffset .3s ease)، واللون تدرّج العلم. */
+[data-theme="palestine"] .ring .prog{stroke:url(#psRingGrad)}
+[data-theme="palestine"] .ring-num{z-index:3}
+
+/* ===== حركة العدّاد في ثيم فلسطين (زي باقي الثيمات + طابع العلم) =====
+   كل الحركة CSS classes عشان تشتغل حتى لو Web Animations API مش متاحة. */
+[data-theme="palestine"] .ps-sheen{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;opacity:0;
+  background:conic-gradient(from 0deg,
+    rgba(255,255,255,0) 0deg, rgba(255,255,255,.9) 22deg, rgba(255,255,255,0) 58deg,
+    rgba(255,255,255,0) 180deg, rgba(255,255,255,.55) 200deg, rgba(255,255,255,0) 236deg);
+  -webkit-mask:radial-gradient(circle,transparent 56%,#000 60%,#000 100%);
+  mask:radial-gradient(circle,transparent 56%,#000 60%,#000 100%);
+}
+[data-theme="palestine"] .ring.ps-tap .ps-sheen{animation:psSweep .66s cubic-bezier(.22,.9,.28,1)}
+@keyframes psSweep{
+  0%{opacity:0;transform:rotate(0deg)}
+  16%{opacity:.95}
+  100%{opacity:0;transform:rotate(360deg)}
+}
+/* موجة خفيفة على صورة العلم */
+[data-theme="palestine"] .ring.ps-tap::before{animation:psWave .66s cubic-bezier(.3,.9,.3,1)}
+@keyframes psWave{
+  0%{transform:scale(1) rotate(0deg)}
+  32%{transform:scale(1.045) rotate(-2.4deg)}
+  68%{transform:scale(1.02) rotate(1.8deg)}
+  100%{transform:scale(1) rotate(0deg)}
+}
+/* نبضة الرقم */
+[data-theme="palestine"] .ring.ps-tap .ring-num b{animation:psNumPop .36s cubic-bezier(.3,.9,.3,1)}
+@keyframes psNumPop{
+  0%{transform:scale(1)}
+  38%{transform:scale(1.22)}
+  66%{transform:scale(.97)}
+  100%{transform:scale(1)}
+}
+/* توهّج سريع حوالين العدّاد بلوني العلم */
+[data-theme="palestine"] .ring.ps-tap{animation:psGlowPop .66s ease-out}
+@keyframes psGlowPop{
+  0%{box-shadow:0 0 0 0 rgba(226,28,60,0)}
+  30%{box-shadow:0 0 24px 5px rgba(226,28,60,.5),0 0 44px 12px rgba(15,122,61,.34)}
+  100%{box-shadow:0 0 0 0 rgba(226,28,60,0)}
+}
+@media (prefers-reduced-motion:reduce){
+  [data-theme="palestine"] .ring.ps-tap,
+  [data-theme="palestine"] .ring.ps-tap::before,
+  [data-theme="palestine"] .ring.ps-tap .ps-sheen,
+  [data-theme="palestine"] .ring.ps-tap .ring-num b{animation:none!important}
+}
 [data-theme="palestine"] .ring-num b{
   background-image:linear-gradient(168deg,#141414 8%,#0f7a46 42%,#12a75e 60%,#c8102e 96%);
   -webkit-background-clip:text;background-clip:text;
@@ -226,11 +279,7 @@ input,textarea,select{font-family:inherit}
 /* خلفية ثيم فلسطين = صور حقيقية (مش أكواد) */
 body[data-theme="palestine"] .bg-layer{filter:saturate(.72) contrast(1.04) brightness(.95)}
 
-/* شريط العلم الرفيع أعلى الشاشة */
-body[data-theme="palestine"]::after{
-  content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:130;pointer-events:none;
-  background:linear-gradient(90deg,#12100f 0 25%,#f7f5f1 25% 50%,#0f7a3d 50% 75%,#c8102e 75% 100%)
-}
+
 [data-theme="neon"] .btn{box-shadow:0 0 18px rgba(0,229,255,.35)}
 
 /* ===== إضاءة LED متحركة حول البطاقة ===== */
@@ -394,10 +443,23 @@ body[data-theme="palestine"]::after{
   box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid var(--line,rgba(0,0,0,.1))}
 .bk-box h3{font-size:1.05rem;font-weight:900}
 .bk-msg{font-size:.82rem;font-weight:700;opacity:.85;line-height:1.55}
-.bk-box textarea{flex:1;min-height:150px;width:100%;resize:none;border-radius:12px;
-  border:1.5px solid var(--line,rgba(0,0,0,.12));padding:10px;font-size:.72rem;line-height:1.5;direction:ltr;text-align:left;background:rgba(0,0,0,.05);color:inherit}
+.bk-box textarea#bkText{direction:ltr;text-align:left;font-size:.72rem;font-family:ui-monospace,Consolas,monospace}
+#editText{font-family:var(--dhikr-font,inherit);font-size:1rem;line-height:1.9;min-height:120px}
+#editText,#editNum{padding:12px 14px;border-radius:14px;border:1.5px solid var(--line,rgba(0,0,0,.14));
+  background:rgba(0,0,0,.04);color:inherit;font-weight:700;width:100%}
+#editText:focus,#editNum:focus{outline:none;border-color:var(--accent,#c9a227)}
+#editNumWrap .field,.field#editNumWrap{margin:0}
 .bk-actions{display:flex;gap:8px;flex-wrap:wrap}
 .bk-actions .btn{flex:1;min-width:120px}
+
+/* شريط الإنقاذ عند فشل الإقلاع */
+.fatal-bar{position:fixed;inset:auto 0 0 0;z-index:200;padding:12px;background:#5a1620;color:#fff;
+  box-shadow:0 -8px 30px rgba(0,0,0,.45)}
+.fatal-in{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:8px;text-align:right}
+.fatal-in strong{font-size:.95rem}
+.fatal-in p{font-size:.8rem;line-height:1.6;opacity:.92}
+.fatal-bar .btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.fatal-bar .btn.danger{background:#ff5f72;border-color:#ff5f72;color:#2b0008}
 
 .float-tasbih{
   position:fixed;z-index:70;width:88px;height:88px;border-radius:50%;
@@ -669,15 +731,15 @@ main{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction
 [data-theme="night"] .dhikr-item .idx{color:var(--accent)}
 .dhikr-item .body{flex:1;min-width:0}
 .dhikr-item .txt{font-weight:700;font-size:.92rem;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-/* قبة الصخرة — زخرفة ثابتة لثيم فلسطين */
+/* قرص العلم — جوه الهيدر (النوتش) جنب اسم التطبيق، مش فوق المساحة الفاضية */
 .ps-crest{display:none}
 [data-theme="palestine"] .ps-crest{
-  display:block;position:fixed;top:52px;left:50%;transform:translateX(-50%);
-  width:58px;pointer-events:none;z-index:1;opacity:.96;
-  filter:drop-shadow(0 10px 20px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(226,28,60,.28));
+  display:block;position:relative;flex:0 0 auto;width:30px;height:30px;border-radius:50%;
+  overflow:hidden;pointer-events:none;opacity:.98;
+  box-shadow:0 0 0 2px rgba(255,255,255,.55),0 6px 16px rgba(0,0,0,.5);
 }
-[data-theme="palestine"] .ps-crest img{display:block;width:100%;height:auto}
-body.fs-mode .ps-crest{display:none}
+[data-theme="palestine"] .ps-crest img{display:block;width:100%;height:100%;object-fit:cover}
+body.fs-mode .ps-crest{display:none!important}
 @media (orientation:landscape){.ps-crest{display:none}}
 .dhikr-item .meta{font-size:.75rem;font-weight:700;opacity:.6;margin-top:2px}
 .mini-btn{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent2);flex:none}
@@ -876,6 +938,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
     <button class="icon-btn" id="menuBtn" title="المجموعات" aria-label="المجموعات">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/></svg>
     </button>
+    <div class="ps-crest" aria-hidden="true"><img src="img/ps-icon.png" alt=""></div>
     <div>
       <div class="logo-word">أذكاري</div>
       <small id="headerSub">وردك اليومي</small>
@@ -894,7 +957,6 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
 <main>
   <!-- ===== شاشة القراءة ===== -->
   <section class="view" id="viewReader">
-    <div class="ps-crest" aria-hidden="true"><img src="img/ps-icon.png" alt=""></div>
     <div class="reader" id="readerMain">
       <div class="groups-bar" id="groupsBar"></div>
       <div class="progress-wrap">
@@ -920,6 +982,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
               <circle class="track" cx="50" cy="50" r="44" fill="none" stroke-width="8"/>
               <circle class="prog" id="ringProg" cx="50" cy="50" r="44" fill="none" stroke-width="8" stroke-dasharray="276.5" stroke-dashoffset="276.5"/>
             </svg>
+            <i class="ps-sheen" aria-hidden="true"></i>
             <div class="ring-num"><b id="ringNum">0</b><span>متبقي</span></div>
           </div>
         </div>
@@ -1223,6 +1286,38 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
   </div>
 </div>
 
+<!-- نافذة التعديل (بدل prompt اللي مش مضمون في WebView) -->
+<div class="bk-modal hidden" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="bk-box">
+    <h3 id="editTitle">تعديل</h3>
+    <p class="bk-msg" id="editMsg"></p>
+    <label class="field" id="editTextWrap">
+      <span>النص</span>
+      <textarea id="editText" rows="5" spellcheck="false"></textarea>
+    </label>
+    <label class="field hidden" id="editNumWrap">
+      <span>عدد المرات</span>
+      <input id="editNum" type="number" min="1" max="100000" inputmode="numeric">
+    </label>
+    <div class="bk-actions">
+      <button class="btn" id="editSave">حفظ</button>
+      <button class="btn ghost" id="editCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- شبكة أمان: تظهر لو الإقلاع فشل (بيانات تخزين تالفة مثلًا) -->
+<div class="fatal-bar hidden" id="fatalBar" role="alert">
+  <div class="fatal-in">
+    <strong>حصلت مشكلة في تحميل بياناتك</strong>
+    <p id="fatalMsg">التطبيق مش قادر يقرأ البيانات المحفوظة على الجهاز.</p>
+    <div class="bk-actions">
+      <button class="btn" id="fatalFix">إصلاح الإعدادات والتقدم</button>
+      <button class="btn danger" id="fatalWipe">مسح كل البيانات</button>
+    </div>
+  </div>
+</div>
+
 <div class="float-tasbih hidden" id="floatTasbih">
   <button class="ft-close" id="floatClose" aria-label="إزالة الزر">✕</button>
   <div class="ft-num" id="floatNum">0</div>
@@ -1268,6 +1363,47 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
 </nav>
 
 <script>
+/* ================= شبكة أمان للإقلاع ================= */
+/* لو أي خطأ غير متوقّع وقف تحميل التطبيق، نعرض شريط إنقاذ بدل شاشة فاضية.
+   لازم تكون في أول السكربت عشان تلتقط أخطاء بقية الملف. */
+(function bootGuard(){
+  const SOFT = ["adhkari_settings_v1","adhkari_progress_v1","adhkari_counts_v1",
+                "adhkari_ui_v1","adhkari_float_v1","adhkari_done_at_v1"];
+  const ALL  = SOFT.concat(["adhkari_list_v1","adhkari_groups_v1",
+                "adhkari_seed_v3","adhkari_seed_v4","adhkari_seed_v5","adhkari_seed_v6"]);
+  let booted = false, shown = false;
+
+  function show(detail){
+    if(booted || shown) return;
+    shown = true;
+    const bar = document.getElementById("fatalBar");
+    if(!bar) return;
+    const t = document.getElementById("fatalMsg");
+    if(t && detail) t.textContent = "التطبيق مش قادر يقرأ البيانات المحفوظة (" + detail + ").";
+    bar.classList.remove("hidden");
+  }
+  window.__bootOk = function(){
+    booted = true;
+    const bar = document.getElementById("fatalBar");
+    if(bar) bar.classList.add("hidden");
+  };
+  window.addEventListener("error", e=>{ if(!booted) show(e && e.message ? e.message : ""); });
+  window.addEventListener("unhandledrejection", e=>{ if(!booted) show(e && e.reason ? String(e.reason) : ""); });
+  setTimeout(()=>{ if(!booted) show(""); }, 3000);
+
+  document.addEventListener("click", e=>{
+    const id = e.target && e.target.id;
+    if(id !== "fatalFix" && id !== "fatalWipe") return;
+    const wipe = id === "fatalWipe";
+    const q = wipe
+      ? "هيتم مسح كل البيانات (أذكارك وإعداداتك) وإعادة التشغيل. متأكد؟"
+      : "هيتم إصلاح الإعدادات والتقدم — أذكارك مش هتتأثر. متأكد؟";
+    if(!confirm(q)) return;
+    (wipe ? ALL : SOFT).forEach(k=>{ try{ localStorage.removeItem(k); }catch(err){} });
+    try{ location.reload(); }catch(err){}
+  });
+})();
+
 /* ================= البيانات الافتراضية ================= */
 /* ============ مجموعات الأذكار الجاهزة ============ */
 const SLEEP_ADHKAR = [
@@ -1498,12 +1634,105 @@ const PREV_DEFAULT_TEXTS = [
 
 const LS_SETTINGS = "adhkari_settings_v1";
 
-let adhkar = load(LS_ADHKAR, null) || JSON.parse(JSON.stringify(DEFAULT_ADHKAR));
-let groups = load(LS_GROUPS, null);
-if(!Array.isArray(groups) || groups.length === 0){
+/* ================= طبقة تخزين آمنة ================= */
+/* كل قراءة بتتحقّق من الشكل المتوقّع، وكل كتابة بترجّع نجاح/فشل بدل ما تفشل بصمت. */
+const STORE_MAX_ONE = 3200000;      /* أقصى طول لقيمة واحدة (حروف) */
+let storageWarnUntil = 0;
+
+function load(key, fallback){
+  try{
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  }catch(e){ console.warn("تخزين تالف:", key, e); return fallback; }
+}
+function loadObject(key, fallback){
+  const v = load(key, null);
+  return (v && typeof v === "object" && !Array.isArray(v)) ? v : fallback;
+}
+/* عدّادات: أرقام صحيحة موجبة فقط، وأي قيمة غريبة تتشال */
+function loadNumbers(key){
+  const raw = loadObject(key, {}), out = {};
+  Object.keys(raw).forEach(k=>{
+    const n = Math.floor(+(raw[k]));
+    if(k && k.length <= 64 && isFinite(n) && n > 0) out[k] = Math.min(ADHKAR_COUNT_MAX, n);
+  });
+  return out;
+}
+function warnStorage(msg){
+  const now = Date.now();
+  if(now < storageWarnUntil) return;
+  storageWarnUntil = now + 8000;
+  try{ if(typeof showSnack === "function") showSnack(msg, 6000); }catch(e){}
+}
+function storageWrite(key, str){
+  if(typeof str !== "string") return false;
+  if(str.length > STORE_MAX_ONE){
+    console.warn("قيمة أكبر من حد التخزين:", key, str.length);
+    warnStorage("الحجم أكبر من مساحة التخزين — صغّر الصورة أو قلّل الأذكار.");
+    return false;
+  }
+  try{ localStorage.setItem(key, str); return true; }
+  catch(e){
+    console.warn("فشل الحفظ:", key, e);
+    warnStorage("مساحة التخزين اتملّت — التغييرات الجديدة مش بتتحفظ. جرّب صورة أصغر أو امسح أذكار.");
+    return false;
+  }
+}
+
+/* تنقية أي ذكر جاي من التخزين أو من ملف نسخة احتياطية */
+const ADHKAR_TEXT_MAX = 20000, ADHKAR_COUNT_MAX = 100000, ADHKAR_CAT_MAX = 80;
+function sanitizeDhikr(d, idFallback){
+  if(!d || typeof d !== "object") return null;
+  const text = String(d.text == null ? "" : d.text).slice(0, ADHKAR_TEXT_MAX).trim();
+  if(!text) return null;
+  const n = parseInt(d.count, 10);
+  const count = Math.max(1, Math.min(ADHKAR_COUNT_MAX, (isFinite(n) && n > 0) ? n : 1));
+  const cat = String(d.cat == null ? "" : d.cat).slice(0, ADHKAR_CAT_MAX).trim();
+  const id = (typeof d.id === "string" && d.id && d.id.length <= 64) ? d.id : (idFallback || uid());
+  return {id, text, count, cat};
+}
+function sanitizeAdhkar(list){
+  if(!Array.isArray(list)) return [];
+  const seen = new Set(), out = [];
+  list.forEach(d=>{
+    const s = sanitizeDhikr(d);
+    if(s && !seen.has(s.id)){ seen.add(s.id); out.push(s); }
+  });
+  return out;
+}
+function defaultAdhkar(){
+  return DEFAULT_ADHKAR.map(d=>({id:uid(), text:d.text, count:d.count, cat:d.cat}));
+}
+function sanitizeGroups(list){
+  if(!Array.isArray(list)) return null;
+  const seen = new Set(), out = [];
+  list.forEach(g=>{
+    const name = String((g && g.name) || "").slice(0, ADHKAR_CAT_MAX).trim();
+    if(!name || seen.has(name)) return;
+    seen.add(name);
+    out.push({id:(g && typeof g.id === "string" && g.id) ? g.id : uid(), name});
+  });
+  return out;
+}
+
+/* تطبيع النص العربي — دالة واحدة لكل الميجريشنات والمقارنات
+   (قبل كده كانت نفس الدالة متكررة في 5 أماكن، وأي فرق بينها كان بيسبب تكرار أذكار) */
+function normalizeText(t){
+  return String(t == null ? "" : t)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/\s+/g, " ").trim();
+}
+
+/* لو التخزين تالف (مش array) نرجّع الافتراضي بدل ما التطبيق يقع */
+const _rawAdhkar = load(LS_ADHKAR, null);
+let adhkar = Array.isArray(_rawAdhkar) ? sanitizeAdhkar(_rawAdhkar) : defaultAdhkar();
+if(_rawAdhkar !== null && !Array.isArray(_rawAdhkar)) console.warn("قائمة الأذكار تالفة — استخدمنا الافتراضي");
+let groups = sanitizeGroups(load(LS_GROUPS, null));
+if(!groups || groups.length === 0){
   groups = DEFAULT_GROUPS.map(n=>({id:uid(), name:n}));
 }
-function saveGroups(){ try{ localStorage.setItem(LS_GROUPS, JSON.stringify(groups)); }catch(e){} }
+function saveGroups(){ return storageWrite(LS_GROUPS, JSON.stringify(groups)); }
 function groupNames(){ return groups.map(g=>g.name); }
 /* أي تصنيف موجود في الأذكار يُعتبر مجموعة — يمنع ضياع أذكار المستخدم القديمة */
 function syncGroupsFromAdhkar(){
@@ -1518,77 +1747,146 @@ function ensureGroup(name){
   if(!name) return;
   if(!groups.some(g=>g.name === name)){ groups.push({id:uid(), name}); saveGroups(); }
 }
+/* ===== الإعدادات: تحقّق من كل قيمة قبل استخدامها ===== */
+function isSafeBgValue(type, value){
+  const v = String(value == null ? "" : value);
+  if(!v || v.length > 2600000) return false;
+  if(type === "image") return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
+  if(type === "color") return /^#([0-9a-fA-F]{3,8})$/.test(v)
+    || /^rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+\s*)?\)$/.test(v);
+  if(type === "gradient") return !/(https?:|\/\/|javascript:|expression\(|@import|behavior:)/i.test(v)
+    && /^[a-zA-Z0-9#().,%\s\-_/:'"\[\]]+$/.test(v);
+  return type === "auto" || type === "none";     /* القيمتين دول مالهمش value */
+}
+function sanitizeBg(bg, fallback){
+  if(!bg || typeof bg !== "object" || typeof bg.type !== "string") return fallback;
+  const type = bg.type;
+  if(["gradient","color","image","auto","none"].indexOf(type) === -1) return fallback;
+  if(type === "auto" || type === "none") return {type, value:""};
+  return isSafeBgValue(type, bg.value) ? {type, value:String(bg.value)} : fallback;
+}
+const FONT_IDS = ["system","naskh","amiri","kufi","ruqaa","cairo","nastaliq"];
+function settingDefaults(){
+  return {
+    theme:"gold", fontScale:1, autoNext:true, sound:true, vibrate:true,
+    mainBg:{type:"gradient", value:BG_PRESETS[0].css},
+    cardBg:{type:"auto", value:""},
+    doneTitle:"تقبّل الله منك",
+    doneSub:"أتممت جميع الأذكار، بارك الله فيك",
+    fontStyle:"naskh", led:false, ledPreset:"bluegold", ledSpeed:"normal",
+    textColor:{type:"auto", value:""}, textStroke:{width:0, color:"auto"}, floatBtn:true
+  };
+}
+function sanitizeSettings(raw){
+  const def = settingDefaults();
+  const src = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+  const s = Object.assign({}, def, src);
+  if(typeof s.theme !== "string" || !THEMES.some(t=>t.id === s.theme)) s.theme = def.theme;
+  if(typeof s.fontStyle !== "string" || FONT_IDS.indexOf(s.fontStyle) === -1) s.fontStyle = def.fontStyle;
+  const fs = +s.fontScale;
+  s.fontScale = (isFinite(fs) && fs > 0) ? Math.min(2, Math.max(.6, fs)) : def.fontScale;
+  ["autoNext","sound","vibrate","led","floatBtn"].forEach(k=>{
+    if(typeof s[k] !== "boolean") s[k] = def[k];
+  });
+  s.fullscreen = s.fullscreen === true;
+  s.mainBg = sanitizeBg(s.mainBg, def.mainBg);
+  s.cardBg = sanitizeBg(s.cardBg, def.cardBg);
+  if(typeof s.ledPreset !== "string") s.ledPreset = def.ledPreset;
+  if(typeof s.ledSpeed !== "string") s.ledSpeed = def.ledSpeed;
+  s.doneTitle = String(s.doneTitle == null ? def.doneTitle : s.doneTitle).slice(0, 80) || def.doneTitle;
+  s.doneSub = String(s.doneSub == null ? def.doneSub : s.doneSub).slice(0, 120);
+  s.textColor = sanitizeBg(s.textColor, def.textColor);
+  if(s.textColor.type !== "color") s.textColor = {type:"auto", value:""};
+  const st = (s.textStroke && typeof s.textStroke === "object") ? s.textStroke : {};
+  const w = +st.width;
+  s.textStroke = {
+    width: isFinite(w) ? Math.min(1.6, Math.max(0, w)) : 0,
+    color: (typeof st.color === "string" && (st.color === "auto" || /^#[0-9a-fA-F]{3,8}$/.test(st.color))) ? st.color : "auto"
+  };
+  return s;
+}
 /* ترحيل: الخلفية الافتراضية القديمة للبطاقة تصبح "حسب الستايل" */
-const _rawSettings = load(LS_SETTINGS, {});
+const _rawSettings = loadObject(LS_SETTINGS, {});
 if(_rawSettings && _rawSettings.cardBg && _rawSettings.cardBg.type === "color" && _rawSettings.cardBg.value === "#fffdf6"){
   _rawSettings.cardBg = {type:"auto", value:""};
-  try{ localStorage.setItem(LS_SETTINGS, JSON.stringify(_rawSettings)); }catch(e){}
+  storageWrite(LS_SETTINGS, JSON.stringify(_rawSettings));
 }
-let settings = Object.assign({
-  theme:"gold", fontScale:1, autoNext:true, sound:true, vibrate:true,
-  mainBg:{type:"gradient", value:BG_PRESETS[0].css},
-  cardBg:{type:"auto", value:""},
-  doneTitle:"تقبّل الله منك",
-  doneSub:"أتممت جميع الأذكار، بارك الله فيك",
-  fontStyle:"naskh", led:false, ledPreset:"bluegold", ledSpeed:"normal",
-  textColor:{type:"auto", value:""}, textStroke:{width:0, color:"auto"}, floatBtn:true
-}, load(LS_SETTINGS, {}));
+let settings = sanitizeSettings(_rawSettings);
 
 /* حفظ التقدم: آخر ذكر وصلت له وكم أنجزت منه — يبقى حتى بعد الخروج من التطبيق */
 const LS_PROGRESS = "adhkari_progress_v1";
 const LS_COUNTS = "adhkari_counts_v1";
 /* عدّاد منفصل لكل ذكر حسب معرّفه — الرجوع لذكر سابق لا يصفّره */
-let counts = load(LS_COUNTS, {}) || {};
+let counts = loadNumbers(LS_COUNTS);
 function uid(){ return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
 adhkar.forEach(d=>{ if(!d.id) d.id = uid(); });
+/* تنظيف عدّادات الأذكار المحذوفة (تمنع تضخّم التخزين) */
+function pruneCounts(){
+  const ids = new Set(adhkar.map(d=>d.id));
+  let changed = false;
+  Object.keys(counts).forEach(k=>{ if(!ids.has(k)){ delete counts[k]; changed = true; } });
+  return changed;
+}
+pruneCounts();
 function countOf(i){ const d = viewList[i]; return d ? (counts[d.id]|0) : 0; }
 function setCount(i, v){ const d = viewList[i]; if(d){ counts[d.id] = Math.max(0, v|0); } }
-const savedProgress = load(LS_PROGRESS, null) || {};
-let currentGroup = (typeof savedProgress.group === "string") ? savedProgress.group : null;   // المجموعة المختارة
+const savedProgress = loadObject(LS_PROGRESS, {});
+let currentGroup = (typeof savedProgress.group === "string") ? savedProgress.group.slice(0, ADHKAR_CAT_MAX) : null;   // المجموعة المختارة
 let viewList = [];                                 // أذكار المجموعة المعروضة
 function computeView(){
   if(currentGroup === "") viewList = adhkar.filter(d => !d.cat);
   else if(currentGroup) viewList = adhkar.filter(d => d.cat === currentGroup);
   else viewList = adhkar.slice();
 }
-let current = savedProgress.current|0 || 0;   // رقم الذكر الحالي
-let done = savedProgress.done|0 || 0;         // المنجز من الذكر الحالي
-let finished = !!savedProgress.finished;      // انتهى الورد كله
+function intOf(v, def){ const n = parseInt(v, 10); return isFinite(n) && n >= 0 ? n : def; }
+let current = intOf(savedProgress.current, 0);   // رقم الذكر الحالي
+let done = intOf(savedProgress.done, 0);         // المنجز من الذكر الحالي
+let finished = savedProgress.finished === true;  // انتهى الورد كله
 let autoTimer = null;
 /* ترحيل: لو فيه تقدم قديم محفوظ، انقله لعدّاد الذكر الحالي */
 if(!savedProgress.n && Object.keys(counts).length === 0 && (savedProgress.done|0) > 0 && adhkar[current]){
   counts[adhkar[current].id] = savedProgress.done|0;
 }
+function writeProgress(){
+  storageWrite(LS_PROGRESS, JSON.stringify({current, done, finished, group:currentGroup}));
+  storageWrite(LS_COUNTS, JSON.stringify(counts));
+}
 function saveProgress(){
   if(progTimer){ clearTimeout(progTimer); progTimer = null; }
-  try{ localStorage.setItem(LS_PROGRESS, JSON.stringify({current, done, finished, group:currentGroup})); }catch(e){}
-  try{ localStorage.setItem(LS_COUNTS, JSON.stringify(counts)); }catch(e){}
+  writeProgress();
 }
 /* حفظ مؤجّل: ما نكتبش على التخزين مع كل ضغطة، نجمعها ونكتب بعد لحظة */
 let progTimer = null, bigSaveTimer = null;
 function scheduleSaveProgress(){
   if(progTimer) return;
-  progTimer = setTimeout(()=>{
-    progTimer = null;
-    try{ localStorage.setItem(LS_PROGRESS, JSON.stringify({current, done, finished, group:currentGroup})); }catch(e){}
-    try{ localStorage.setItem(LS_COUNTS, JSON.stringify(counts)); }catch(e){}
-  }, 350);
+  progTimer = setTimeout(()=>{ progTimer = null; writeProgress(); }, 350);
 }
 function scheduleSave(){
   if(bigSaveTimer) return;
   bigSaveTimer = setTimeout(()=>{ bigSaveTimer = null; save(); }, 700);
 }
 
-function load(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
+/* ترتيب الحفظ مهم: نبدأ بالإعدادات (أكبر حجم عادةً) حتى لو فشلت ما نضيّعش الأذكار */
 function save(){
-  try{ localStorage.setItem(LS_ADHKAR, JSON.stringify(adhkar)); }catch(e){}
-  try{ localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }catch(e){}
-  try{ localStorage.setItem(LS_GROUPS, JSON.stringify(groups)); }catch(e){}
+  let ok = true;
+  if(!storageWrite(LS_ADHKAR, JSON.stringify(adhkar))) ok = false;
+  if(!storageWrite(LS_SETTINGS, JSON.stringify(settings))) ok = false;
+  if(!storageWrite(LS_GROUPS, JSON.stringify(groups))) ok = false;
+  return ok;
 }
 
 const $ = id => document.getElementById(id);
+/* ربط حدث آمن: عنصر ناقص/معاد تسميته ما يوقفش تحميل التطبيق */
+function on(id, ev, fn, opts){
+  const el = (typeof id === "string") ? $(id) : id;
+  if(el) el.addEventListener(ev, fn, opts);
+  return el;
+}
+function onClick(id, fn){ return on(id, "click", fn); }
 /* كتابة آمنة: لا تُسقط التطبيق لو العنصر غير موجود */
 function setText(id, v){ const el = $(id); if(el) el.textContent = v; }
+function setVal(id, v){ const el = $(id); if(el) el.value = v; }
+function setChecked(id, v){ const el = $(id); if(el) el.checked = v; }
 const CIRC = 276.5;
 
 /* ================= الصوت والاهتزاز ================= */
@@ -1880,32 +2178,37 @@ function applyStats(){
 
 /* ================= العدّ والانتقال ================= */
 let ringAnim = null;
-/* ثيم فلسطين: وميض حوالين العدّاد + نبضة على الرقم مع كل تسبيحة */
-let psGlowAnim = null, psNumAnim = null;
+/* ثيم فلسطين: حركة على العدّاد مع كل تسبيحة
+   (موجة على العلم + وميض دوّار + نبضة الرقم) — CSS classes عشان تشتغل على أي WebView،
+   ومعاها توهّج اختياري بـ Web Animations API لو متاحة. */
+let psTapTimer = null, psGlowAnim = null;
 function psCounterTap(ringEl){
-  if(!ringEl || !ringEl.animate) return;
+  if(!ringEl) return;
   if(document.body.getAttribute("data-theme") !== "palestine") return;
   if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if(!psGlowAnim){
-    psGlowAnim = ringEl.animate(
-      [{boxShadow:"0 0 0 0 rgba(226,28,60,0)"},
-       {boxShadow:"0 0 26px 6px rgba(226,28,60,.5),0 0 48px 14px rgba(15,122,61,.32)"},
-       {boxShadow:"0 0 0 0 rgba(226,28,60,0)"}],
-      {duration:620, easing:"ease-out"});
-    psGlowAnim.onfinish = ()=>{ try{ psGlowAnim.cancel(); }catch(e){} };
-  }else{
-    try{ psGlowAnim.currentTime = 0; psGlowAnim.play(); }catch(e){}
-  }
-  const numEl = $("ringNum");
-  if(numEl && numEl.animate){
-    if(!psNumAnim){
-      psNumAnim = numEl.animate(
-        [{transform:"scale(1)"},{transform:"scale(1.16)"},{transform:"scale(1)"}],
-        {duration:280, easing:"cubic-bezier(.3,.9,.3,1)"});
-      psNumAnim.onfinish = ()=>{ try{ psNumAnim.cancel(); }catch(e){} };
-    }else{
-      try{ psNumAnim.currentTime = 0; psNumAnim.play(); }catch(e){}
-    }
+
+  /* الأساس: كلاس بيشغّل الحركة، وإعادة تشغيلها لو الدوسات سريعة */
+  ringEl.classList.remove("ps-tap");
+  void ringEl.offsetWidth;
+  ringEl.classList.add("ps-tap");
+  clearTimeout(psTapTimer);
+  psTapTimer = setTimeout(()=>{ try{ ringEl.classList.remove("ps-tap"); }catch(e){} }, 720);
+
+  /* إضافة: توهّج بلوني العلم لو المتصفح بيدعم animate() */
+  if(ringEl.animate){
+    try{
+      if(!psGlowAnim){
+        psGlowAnim = ringEl.animate(
+          [{boxShadow:"0 0 0 0 rgba(226,28,60,0)"},
+           {boxShadow:"0 0 26px 6px rgba(226,28,60,.5),0 0 48px 14px rgba(15,122,61,.32)"},
+           {boxShadow:"0 0 0 0 rgba(226,28,60,0)"}],
+          {duration:620, easing:"ease-out"});
+        psGlowAnim.onfinish = ()=>{ try{ psGlowAnim.cancel(); }catch(e){} };
+      }else{
+        psGlowAnim.currentTime = 0;
+        psGlowAnim.play();
+      }
+    }catch(e){}
   }
 }
 function countTap(){
@@ -1980,16 +2283,16 @@ function restartCurrent(){
   render();
 }
 
-$("nextBtn").addEventListener("click", ()=>{ clearAuto(); goNext(false); });
-$("prevBtn").addEventListener("click", goPrev);
-$("restartBtn").addEventListener("click", restartCurrent);          /* تحت: الذكر الحالي بس */
-$("resetBtn").addEventListener("click", ()=>{                        /* فوق: كل الأذكار — من غير تأكيد */
+on("nextBtn", "click", ()=>{ clearAuto(); goNext(false); });
+on("prevBtn", "click", goPrev);
+on("restartBtn", "click", restartCurrent);          /* تحت: الذكر الحالي بس */
+on("resetBtn", "click", ()=>{                        /* فوق: كل الأذكار — من غير تأكيد */
   const n = viewList.length;
   restart();
   showSnack(`تم إعادة ${n} ذكر من الأول`);
   try{ buzz(20); }catch(e){}
 });
-$("againBtn").addEventListener("click", restart);
+on("againBtn", "click", restart);
 
 /* ================= القائمة الجانبية (المجموعات) ================= */
 function groupCount(name){
@@ -2048,9 +2351,9 @@ function closeDrawer(){
   o.classList.remove("show");
   setTimeout(()=>{ if(!o.classList.contains("show")) o.classList.add("hidden"); }, 230);
 }
-if($("menuBtn")) $("menuBtn").addEventListener("click", openDrawer);
-if($("drawerClose")) $("drawerClose").addEventListener("click", closeDrawer);
-if($("drawerOverlay")) $("drawerOverlay").addEventListener("click", closeDrawer);
+if($("menuBtn")) on("menuBtn", "click", openDrawer);
+if($("drawerClose")) on("drawerClose", "click", closeDrawer);
+if($("drawerOverlay")) on("drawerOverlay", "click", closeDrawer);
 document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeDrawer(); });
 
 /* ================= وضع ملء الشاشة ================= */
@@ -2068,9 +2371,9 @@ function setFullscreen(on){
   requestAnimationFrame(()=>{ try{ fitDhikrText(true); }catch(e){} });
 }
 function toggleFullscreen(){ setFullscreen(!document.body.classList.contains("fs-mode")); }
-if($("fsBtn")) $("fsBtn").addEventListener("click", toggleFullscreen);
-if($("drawerFsBtn")) $("drawerFsBtn").addEventListener("click", ()=>{ closeDrawer(); toggleFullscreen(); });
-if($("fsExit")) $("fsExit").addEventListener("click", ()=> setFullscreen(false));
+if($("fsBtn")) on("fsBtn", "click", toggleFullscreen);
+if($("drawerFsBtn")) on("drawerFsBtn", "click", ()=>{ closeDrawer(); toggleFullscreen(); });
+if($("fsExit")) on("fsExit", "click", ()=> setFullscreen(false));
 
 /* ===== زوم بإصبعين: تكبير (pinch out) = ملء الشاشة · تصغير (pinch in) = إلغاء ===== */
 (function initPinchFullscreen(){
@@ -2134,7 +2437,7 @@ window.handleNativeBack = function(){
 
 /* ================= الإعدادات: أقسام تتفتح وتتقفل ================= */
 const LS_UI = "adhkari_ui_v1";
-function uiState(){ try{ return load(LS_UI, {}) || {}; }catch(e){ return {}; } }
+function uiState(){ try{ return loadObject(LS_UI, {}); }catch(e){ return {}; } }
 function saveUiState(o){ try{ localStorage.setItem(LS_UI, JSON.stringify(Object.assign(uiState(), o))); }catch(e){} }
 
 function accSummary(){
@@ -2237,11 +2540,11 @@ function renderGroups(){
     row.className = "group-row";
     row.innerHTML = `<div class="g-name">${escapeHtml(g.name)}</div>
       <div class="g-count">${n} ذكر</div>
-      <button class="mini-btn" data-act="open" title="قراءة">▶</button>
-      <button class="mini-btn" data-act="rename" title="تعديل الاسم">✏️</button>
-      <button class="mini-btn del" data-act="del" title="حذف">🗑️</button>`;
+      <button class="mini-btn" data-act="open" title="قراءة المجموعة" aria-label="قراءة المجموعة">▶</button>
+      <button class="mini-btn" data-act="rename" title="تعديل اسم المجموعة" aria-label="تعديل اسم المجموعة">✏️</button>
+      <button class="mini-btn del" data-act="del" title="حذف المجموعة" aria-label="حذف المجموعة">🗑️</button>`;
     row.querySelectorAll(".mini-btn").forEach(b=>{
-      b.addEventListener("click", ()=>{
+      b.addEventListener("click", async ()=>{
         const act = b.dataset.act;
         if(act === "open"){
           switchGroup(g.name);
@@ -2254,11 +2557,11 @@ function renderGroups(){
           window.scrollTo({top:0});
         }
         if(act === "rename"){
-          const name = prompt("اسم المجموعة:", g.name);
-          if(name === null) return;
-          const nm = name.trim();
-          if(!nm){ alert("اكتب اسمًا صحيحًا"); return; }
-          if(nm !== g.name && groups.some(x=>x.name === nm)){ alert("الاسم موجود بالفعل"); return; }
+          const res = await askModal({title:"اسم المجموعة", msg:"اكتب الاسم الجديد للمجموعة", text:g.name});
+          if(!res) return;
+          const nm = (res.text || "").trim();
+          if(!nm){ showSnack("اكتب اسمًا صحيحًا"); return; }
+          if(nm !== g.name && groups.some(x=>x.name === nm)){ showSnack("الاسم موجود بالفعل"); return; }
           adhkar.forEach(d=>{ if(d.cat === g.name) d.cat = nm; });
           groups[gi].name = nm;
           if(currentGroup === g.name) currentGroup = nm;
@@ -2325,23 +2628,30 @@ function renderList(){
         <div class="txt">${escapeHtml(d.text)}</div>
         <div class="meta">العدد: ${d.count} مرة${d.cat ? " • 📁 " + escapeHtml(d.cat) : ""}</div>
       </div>
-      <button class="mini-btn" data-act="up" title="لأعلى">▲</button>
-      <button class="mini-btn" data-act="down" title="لأسفل">▼</button>
-      <button class="mini-btn" data-act="edit" title="تعديل">✏️</button>
-      <button class="mini-btn del" data-act="del" title="حذف">🗑️</button>`;
+      <button class="mini-btn" data-act="up" title="تحريك لأعلى" aria-label="تحريك لأعلى">▲</button>
+      <button class="mini-btn" data-act="down" title="تحريك لأسفل" aria-label="تحريك لأسفل">▼</button>
+      <button class="mini-btn" data-act="edit" title="تعديل الذكر" aria-label="تعديل الذكر">✏️</button>
+      <button class="mini-btn del" data-act="del" title="حذف الذكر" aria-label="حذف الذكر">🗑️</button>`;
     item.querySelectorAll(".mini-btn").forEach(b=>{
-      b.addEventListener("click", ()=>{
+      b.addEventListener("click", async ()=>{
         const act = b.dataset.act;
         if(act === "del"){
-          if(confirm(`حذف «${d.text.slice(0,40)}…»؟`)){ adhkar.splice(i,1); afterChange(); }
+          if(confirm(`حذف «${d.text.slice(0,40)}…»؟`)){
+            adhkar.splice(i,1);
+            pruneCounts();
+            afterChange();
+          }
         }
         if(act === "up" && n > 0){ const j = items[n-1].i; [adhkar[j],adhkar[i]]=[adhkar[i],adhkar[j]]; afterChange(); }
         if(act === "down" && n < items.length-1){ const j = items[n+1].i; [adhkar[j],adhkar[i]]=[adhkar[i],adhkar[j]]; afterChange(); }
         if(act === "edit"){
-          const t = prompt("نص الذكر:", d.text); if(t===null) return;
-          const c = parseInt(prompt("عدد المرات:", d.count),10);
-          if(t.trim()) d.text = t.trim();
-          if(!isNaN(c) && c>0) d.count = c;
+          const res = await askModal({title:"تعديل الذكر", msg:"عدّل النص أو عدد المرات", text:d.text, number:d.count});
+          if(!res) return;
+          const t = (res.text || "").trim();
+          const c = res.number;
+          if(!t){ showSnack("نص الذكر ما ينفعش يكون فاضي"); return; }
+          d.text = t;
+          if(isFinite(c) && c > 0) d.count = Math.min(ADHKAR_COUNT_MAX, c);
           afterChange();
         }
       });
@@ -2352,7 +2662,7 @@ function renderList(){
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function afterChange(){ save(); computeView(); render(); renderList(); renderGroups(); }
 
-$("addBtn").addEventListener("click", ()=>{
+on("addBtn", "click", ()=>{
   const text = $("newText").value.trim();
   const count = parseInt($("newCount").value,10);
   const cat = ($("newCat").value || "").trim();
@@ -2365,7 +2675,7 @@ $("addBtn").addEventListener("click", ()=>{
   buzz(30);
 });
 
-$("addGroupBtn").addEventListener("click", ()=>{
+on("addGroupBtn", "click", ()=>{
   const v = $("newGroupName").value.trim();
   if(!v){ alert("اكتب اسم المجموعة"); return; }
   if(groups.some(g=>g.name === v)){ alert("المجموعة موجودة بالفعل"); return; }
@@ -2374,15 +2684,29 @@ $("addGroupBtn").addEventListener("click", ()=>{
   renderGroups(); render();
   buzz(30);
 });
-$("newGroupName").addEventListener("keydown", e=>{ if(e.key === "Enter") $("addGroupBtn").click(); });
+on("newGroupName", "keydown", e=>{ if(e.key === "Enter") $("addGroupBtn").click(); });
 
-$("clearBtn").addEventListener("click", ()=>{
-  if(confirm("سيتم حذف جميع الأذكار نهائيًا. متأكد؟")){ adhkar = []; current = 0; done = 0; finished = false; afterChange(); }
+onClick("clearBtn", ()=>{
+  if(!confirm("سيتم حذف جميع الأذكار نهائيًا. متأكد؟")) return;
+  adhkar = [];
+  counts = {};
+  current = 0; done = 0; finished = false;
+  pruneCounts();
+  afterChange();
+  saveProgress();
+  showSnack("تم حذف كل الأذكار — تقدر تسترجع الافتراضي من الإعدادات");
 });
 
 /* ================= النسخة الاحتياطية: نسخ + تنزيل + استيراد + استرجاع الافتراضي ================= */
+/* النسخة الاحتياطية v2: بتشمل كل حاجة (أذكار + مجموعات + إعدادات + عدّادات + مكان التوقف)
+   عشان الاسترجاع على جهاز جديد يرجّعك بالظبط زي ما كنت. */
 function backupPayload(){
-  return JSON.stringify({app:"adhkari", v:1, savedAt:new Date().toISOString(), adhkar, settings}, null, 2);
+  return JSON.stringify({
+    app:"adhkari", v:2, savedAt:new Date().toISOString(),
+    adhkar, groups, settings, counts,
+    progress:{current, done, finished, group:currentGroup},
+    float:(typeof floatState === "object" && floatState) ? floatState : null
+  }, null, 2);
 }
 /* نسخ آمن: الحافظة الحديثة ثم الطريقة القديمة، وبيرجّع نجاح/فشل بدل ما يفشل بصمت */
 async function copyTextSafe(t){
@@ -2410,7 +2734,60 @@ function openBackupModal(msg){
   m.classList.remove("hidden");
 }
 function closeBackupModal(){ const m = $("bkModal"); if(m) m.classList.add("hidden"); }
-$("exportBtn").addEventListener("click", async ()=>{
+
+/* ================= نافذة إدخال داخلية ================= */
+/* بديل prompt() — غير مضمون في Android WebView (Capacitor بيعترض onJsPrompt)
+   وده كان ممكن يخلّي «تعديل الذكر» و«تعديل اسم المجموعة» يعملوا من غير أي أثر. */
+let modalResolve = null;
+function closeModal(val){
+  const m = $("editModal");
+  if(m) m.classList.add("hidden");
+  const r = modalResolve;
+  modalResolve = null;
+  if(r) r(val);
+}
+function askModal(opts){
+  opts = opts || {};
+  return new Promise(resolve=>{
+    const m = $("editModal");
+    if(!m){ resolve(null); return; }
+    if(modalResolve) closeModal(null);
+    modalResolve = resolve;
+    setText("editTitle", opts.title || "تعديل");
+    setText("editMsg", opts.msg || "");
+    const showText = opts.text !== undefined && opts.text !== null;
+    const showNum = opts.number !== undefined && opts.number !== null;
+    if($("editTextWrap")) $("editTextWrap").classList.toggle("hidden", !showText);
+    if($("editNumWrap")) $("editNumWrap").classList.toggle("hidden", !showNum);
+    if(showText) $("editText").value = String(opts.text);
+    if(showNum) $("editNum").value = String(opts.number);
+    m.classList.remove("hidden");
+    setTimeout(()=>{
+      try{
+        const f = showText ? $("editText") : $("editNum");
+        f.focus();
+        if(showText && f.setSelectionRange) f.setSelectionRange(f.value.length, f.value.length);
+      }catch(e){}
+    }, 30);
+  });
+}
+function modalSubmit(){
+  const showText = $("editTextWrap") && !$("editTextWrap").classList.contains("hidden");
+  const showNum = $("editNumWrap") && !$("editNumWrap").classList.contains("hidden");
+  const out = {};
+  if(showText) out.text = ($("editText").value || "").trim();
+  if(showNum) out.number = parseInt($("editNum").value, 10);
+  closeModal(out);
+}
+onClick("editSave", modalSubmit);
+onClick("editCancel", ()=> closeModal(null));
+on("editModal", "click", e=>{ if(e.target && e.target.id === "editModal") closeModal(null); });
+on("editModal", "keydown", e=>{
+  if(e.key === "Escape"){ e.preventDefault(); closeModal(null); }
+  if(e.key === "Enter" && (e.ctrlKey || e.metaKey || (e.target && e.target.id === "editNum"))){ e.preventDefault(); modalSubmit(); }
+});
+
+onClick("exportBtn", async ()=>{
   const data = backupPayload();
   $("bkText").value = data;
   const ok = await copyTextSafe(data);
@@ -2418,9 +2795,9 @@ $("exportBtn").addEventListener("click", async ()=>{
     ? "تم نسخ النسخة الاحتياطية للحافظة ✅ — احفظها في مكان آمن، أو نزّلها كملف من هنا:"
     : "مش قادر أنسخ للحافظة على الجهاز ده — انسخ النص من المربع تحت (اضغط عليه مطوّل وحدّد الكل)، أو نزّل ملف:");
 });
-$("bkClose").addEventListener("click", closeBackupModal);
-$("bkModal").addEventListener("click", e=>{ if(e.target === $("bkModal")) closeBackupModal(); });
-$("bkDownload").addEventListener("click", ()=>{
+on("bkClose", "click", closeBackupModal);
+on("bkModal", "click", e=>{ if(e.target === $("bkModal")) closeBackupModal(); });
+on("bkDownload", "click", ()=>{
   try{
     const blob = new Blob([$("bkText").value], {type:"application/json"});
     const url = URL.createObjectURL(blob);
@@ -2436,8 +2813,8 @@ $("bkDownload").addEventListener("click", ()=>{
 });
 
 /* استيراد نسخة احتياطية */
-$("importBtn").addEventListener("click", ()=>{ const f = $("importFile"); if(f) f.click(); });
-$("importFile").addEventListener("change", e=>{
+on("importBtn", "click", ()=>{ const f = $("importFile"); if(f) f.click(); });
+on("importFile", "change", e=>{
   const file = e.target.files && e.target.files[0];
   if(!file) return;
   const reader = new FileReader();
@@ -2446,35 +2823,48 @@ $("importFile").addEventListener("change", e=>{
       const obj = JSON.parse(reader.result);
       const list = Array.isArray(obj) ? obj : (obj && obj.adhkar);
       if(!Array.isArray(list) || !list.length) throw new Error("bad");
-      const clean = list.map(d=>({
-        id: (d && typeof d.id === "string" && d.id) ? d.id : uid(),
-        text: String((d && d.text) || "").slice(0, 20000),
-        count: Math.max(1, Math.min(100000, parseInt(d && d.count, 10) || 1)),
-        cat: String((d && d.cat) || "").slice(0, 80)
-      })).filter(d=>d.text.trim());
+      /* نفس التنقية المستخدمة في التخزين — مفيش مسار بيانات موثوق */
+      const clean = sanitizeAdhkar(list);
       if(!clean.length) throw new Error("empty");
       if(!confirm(`هيتم استبدال أذكارك الحالية (${adhkar.length}) بـ ${clean.length} ذكر من الملف. متأكد؟`)){ e.target.value = ""; return; }
+
       adhkar = clean;
-      /* إعدادات الملف: بناخد القيم المعروفة والآمنة فقط */
-      const S2 = (obj && obj.settings) || {};
-      try{
-        if(typeof S2.theme === "string" && THEMES.some(t=>t.id === S2.theme)) settings.theme = S2.theme;
-        if(typeof S2.fontStyle === "string") settings.fontStyle = S2.fontStyle;
-        if(typeof S2.fontScale === "number" && isFinite(S2.fontScale)) settings.fontScale = Math.min(2, Math.max(.6, S2.fontScale));
-        ["autoNext","sound","vibrate","led","floatBtn"].forEach(k=>{ if(typeof S2[k] === "boolean") settings[k] = S2[k]; });
-        const okBg = bg => bg && typeof bg === "object" && typeof bg.type === "string" && String(bg.value || "").length < 6000000;
-        if(okBg(S2.mainBg)) settings.mainBg = S2.mainBg;
-        if(okBg(S2.cardBg)) settings.cardBg = S2.cardBg;
-        if(S2.textStroke && typeof S2.textStroke === "object") settings.textStroke = Object.assign({width:0, color:"auto"}, S2.textStroke);
-        if(S2.textColor && typeof S2.textColor === "object") settings.textColor = S2.textColor;
-        if(typeof S2.doneTitle === "string") settings.doneTitle = S2.doneTitle.slice(0, 80);
-        if(typeof S2.doneSub === "string") settings.doneSub = S2.doneSub.slice(0, 120);
-      }catch(err){}
-      current = 0; done = 0; finished = false;
+      /* إعدادات الملف: كل قيمة بتعدّي على نفس التحقّق (منع حقن CSS/روابط خارجية) */
+      if(obj && obj.settings) settings = sanitizeSettings(Object.assign({}, settings, obj.settings));
+      /* المجموعات: نسخة v2 بتحتويها؛ الملفات القديمة نكمّلها من تصنيفات الأذكار */
+      const g = obj && Array.isArray(obj.groups) ? sanitizeGroups(obj.groups) : null;
+      if(g && g.length) groups = g;
       save(); syncGroupsFromAdhkar(); saveGroups();
-      computeView(); applySettings(); renderThemes(); renderList(); render();
-      alert(`تم استيراد ${clean.length} ذكر ✅`);
+
+      /* العدّادات: بس للأذكار الموجودة فعلًا في الملف */
+      const ids = new Set(adhkar.map(d=>d.id));
+      const c2 = {};
+      /* ملف v1 مالوش عدّادات → نحافظ على عدّادات المستخدم الحالية للمعرّفات الباقية */
+      const srcCounts = (obj && obj.counts && typeof obj.counts === "object") ? obj.counts : counts;
+      Object.keys(srcCounts).forEach(k=>{
+        const n = Math.floor(+(srcCounts[k]));
+        if(ids.has(k) && isFinite(n) && n > 0) c2[k] = Math.min(ADHKAR_COUNT_MAX, n);
+      });
+      counts = c2;
+
+      /* مكان التوقف: نستعيده من الملف لو موجود وصالح */
+      const pr = (obj && obj.progress && typeof obj.progress === "object") ? obj.progress : {};
+      currentGroup = (typeof pr.group === "string") ? pr.group.slice(0, ADHKAR_CAT_MAX) : currentGroup;
+      if(currentGroup !== "" && currentGroup && !groups.some(x=>x.name === currentGroup)){
+        currentGroup = groups.length ? groups[0].name : "";
+      }
+      finished = pr.finished === true;
+      computeView();
+      current = Math.min(intOf(pr.current, 0), Math.max(0, viewList.length - 1));
+      done = Math.min(intOf(pr.done, countOf(current)), Math.max(1, viewList[current] ? viewList[current].count : 1));
+      if(!viewList.length){ current = 0; done = 0; finished = false; }
+
+      save(); saveGroups(); saveProgress();
+      applySettings(); renderThemes(); renderFonts(); renderGroups(); renderList(); render();
+      const cmsg = (obj && obj.v >= 2) ? "مع الإعدادات والعدّادات ومكان التوقف" : "الأذكار والإعدادات";
+      alert(`تم استيراد ${clean.length} ذكر ✅ (${cmsg})`);
     }catch(err){
+      console.warn("import:", err);
       alert("الملف مش صالح — تأكد إنه ملف نسخة احتياطية من تطبيق «أذكاري».");
     }
     e.target.value = "";
@@ -2483,11 +2873,8 @@ $("importFile").addEventListener("change", e=>{
 });
 
 /* استرجاع الأذكار الافتراضية (مع الحفاظ على أذكار المستخدم) */
-$("restoreDefaultsBtn").addEventListener("click", ()=>{
-  const norm = t => (t || "")
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-    .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
-    .replace(/\s+/g, " ").trim();
+on("restoreDefaultsBtn", "click", ()=>{
+  const norm = normalizeText;
   const key = t => norm(t).slice(0, 90);
   const byKey = new Map();
   adhkar.forEach(d=>{ const k = key(d.text); if(k && !byKey.has(k)) byKey.set(k, d); });
@@ -2708,12 +3095,12 @@ function applySettings(){
   document.body.classList.remove("has-bg-image");   /* توافق مع النسخ القديمة */
   applyBg($("bgLayer"), settings.mainBg, "has-bg-image");
   applyBg($("dhikrCard"), settings.cardBg, "has-card-image");
-  $("fontRange").value = settings.fontScale;
-  $("optAuto").checked = settings.autoNext;
-  $("optSound").checked = settings.sound;
-  $("optVibrate").checked = settings.vibrate;
-  if($("optLed")) $("optLed").checked = !!settings.led;
-  if($("optFloat")) $("optFloat").checked = settings.floatBtn !== false;
+  setVal("fontRange", settings.fontScale);
+  setChecked("optAuto", settings.autoNext);
+  setChecked("optSound", settings.sound);
+  setChecked("optVibrate", settings.vibrate);
+  setChecked("optLed", !!settings.led);
+  setChecked("optFloat", settings.floatBtn !== false);
   applyLed();
   applyTextColor();
   const card = $("dhikrCard");
@@ -2723,20 +3110,25 @@ function applySettings(){
   setText("doneSub", settings.doneSub);
   if($("doneTitleInput") && document.activeElement !== $("doneTitleInput")) $("doneTitleInput").value = settings.doneTitle;
   if($("doneSubInput") && document.activeElement !== $("doneSubInput")) $("doneSubInput").value = settings.doneSub;
-  $("mainBgPreview").style.background = settings.mainBg.type === "image" ? `url(${settings.mainBg.value})` : (settings.mainBg.type === "none" ? "#888" : settings.mainBg.value);
-  $("mainBgPreview").style.backgroundSize = "cover";
-  $("cardBgPreview").style.background = settings.cardBg.type === "image" ? `url(${settings.cardBg.value})` : (settings.cardBg.type === "none" ? "#888" : (settings.cardBg.type === "auto" ? getComputedStyle(document.body).getPropertyValue("--card-bg") || "#fffdf6" : settings.cardBg.value));
-  $("cardBgPreview").style.backgroundSize = "cover";
+  const mainPrev = $("mainBgPreview"), cardPrev = $("cardBgPreview");
+  if(mainPrev){
+    mainPrev.style.background = settings.mainBg.type === "image" ? `url(${settings.mainBg.value})` : (settings.mainBg.type === "none" ? "#888" : settings.mainBg.value);
+    mainPrev.style.backgroundSize = "cover";
+  }
+  if(cardPrev){
+    cardPrev.style.background = settings.cardBg.type === "image" ? `url(${settings.cardBg.value})` : (settings.cardBg.type === "none" ? "#888" : (settings.cardBg.type === "auto" ? getComputedStyle(document.body).getPropertyValue("--card-bg") || "#fffdf6" : settings.cardBg.value));
+    cardPrev.style.backgroundSize = "cover";
+  }
   buildSwatches("mainBgSwatches", BG_PRESETS, ()=>settings.mainBg.value, v=>{ settings.mainBg = {type:"gradient", value:v}; save(); applySettings(); });
   buildSwatches("cardBgSwatches", CARD_PRESETS, ()=>settings.cardBg.value, v=>{ settings.cardBg = {type:"color", value:v}; save(); applySettings(); });
   try{ accSummary(); }catch(e){}
 }
 
-$("mainBgColor").addEventListener("input", e=>{ settings.mainBg = {type:"color", value:e.target.value}; save(); applySettings(); });
-$("cardBgColor").addEventListener("input", e=>{ settings.cardBg = {type:"color", value:e.target.value}; save(); applySettings(); });
-$("mainBgNone").addEventListener("click", ()=>{ settings.mainBg = {type:"none", value:""}; save(); applySettings(); });
-$("cardBgNone").addEventListener("click", ()=>{ settings.cardBg = {type:"none", value:""}; save(); applySettings(); });
-$("cardBgAuto").addEventListener("click", ()=>{ settings.cardBg = {type:"auto", value:""}; save(); applySettings(); });
+on("mainBgColor", "input", e=>{ settings.mainBg = {type:"color", value:e.target.value}; save(); applySettings(); });
+on("cardBgColor", "input", e=>{ settings.cardBg = {type:"color", value:e.target.value}; save(); applySettings(); });
+on("mainBgNone", "click", ()=>{ settings.mainBg = {type:"none", value:""}; save(); applySettings(); });
+on("cardBgNone", "click", ()=>{ settings.cardBg = {type:"none", value:""}; save(); applySettings(); });
+on("cardBgAuto", "click", ()=>{ settings.cardBg = {type:"auto", value:""}; save(); applySettings(); });
 
 function handleImage(file, cb){
   if(!file) return;
@@ -2757,25 +3149,25 @@ function handleImage(file, cb){
   };
   reader.readAsDataURL(file);
 }
-$("mainBgFile").addEventListener("change", e=>handleImage(e.target.files[0], url=>{ settings.mainBg = {type:"image", value:url}; save(); applySettings(); }));
-$("cardBgFile").addEventListener("change", e=>handleImage(e.target.files[0], url=>{ settings.cardBg = {type:"image", value:url}; save(); applySettings(); }));
+on("mainBgFile", "change", e=>handleImage(e.target.files[0], url=>{ settings.mainBg = {type:"image", value:url}; save(); applySettings(); }));
+on("cardBgFile", "change", e=>handleImage(e.target.files[0], url=>{ settings.cardBg = {type:"image", value:url}; save(); applySettings(); }));
 
-$("fontRange").addEventListener("input", e=>{ settings.fontScale = parseFloat(e.target.value); save(); applySettings(); });
-$("optAuto").addEventListener("change", e=>{
+on("fontRange", "input", e=>{ settings.fontScale = parseFloat(e.target.value); save(); applySettings(); });
+on("optAuto", "change", e=>{
   settings.autoNext = e.target.checked; save();
   const curD = viewList[current];
   if(settings.autoNext && !finished && curD && done >= Math.max(1, curD.count|0)) scheduleAutoNext();
   render();
 });
-$("optSound").addEventListener("change", e=>{ settings.sound = e.target.checked; save(); });
-$("optVibrate").addEventListener("change", e=>{ settings.vibrate = e.target.checked; save(); });
-$("optLed").addEventListener("change", e=>{ settings.led = e.target.checked; save(); applySettings(); });
-$("optFloat").addEventListener("change", e=>{
+on("optSound", "change", e=>{ settings.sound = e.target.checked; save(); });
+on("optVibrate", "change", e=>{ settings.vibrate = e.target.checked; save(); });
+on("optLed", "change", e=>{ settings.led = e.target.checked; save(); applySettings(); });
+on("optFloat", "change", e=>{
   settings.floatBtn = e.target.checked; save();
   if(!settings.floatBtn) hideFloat(true);
 });
-$("textColorPick").addEventListener("input", e=>{ settings.textColor = {type:"color", value:e.target.value}; save(); applyTextColor(); });
-$("textColorAuto").addEventListener("click", ()=>{ settings.textColor = {type:"auto", value:""}; save(); applyTextColor(); });
+on("textColorPick", "input", e=>{ settings.textColor = {type:"color", value:e.target.value}; save(); applyTextColor(); });
+on("textColorAuto", "click", ()=>{ settings.textColor = {type:"auto", value:""}; save(); applyTextColor(); });
 
 /* أحداث حدود النص */
 document.querySelectorAll("#strokeRow .chip[data-w]").forEach(btn=>{
@@ -2785,23 +3177,23 @@ document.querySelectorAll("#strokeRow .chip[data-w]").forEach(btn=>{
     save(); applyStroke();
   });
 });
-if($("strokeColorBtn")) $("strokeColorBtn").addEventListener("click", ()=>{
+if($("strokeColorBtn")) on("strokeColorBtn", "click", ()=>{
   const pick = $("strokeColorPick");
   if(!pick) return;
   if(pick.showPicker) { try{ pick.showPicker(); return; }catch(e){} }
   pick.style.display = "block"; pick.click();
 });
-if($("strokeColorPick")) $("strokeColorPick").addEventListener("input", e=>{
+if($("strokeColorPick")) on("strokeColorPick", "input", e=>{
   settings.textStroke = {width:(settings.textStroke && settings.textStroke.width) || 1, color: e.target.value};
   save(); applyStroke();
 });
 document.querySelectorAll(".color-mini").forEach(el=>{
   el.addEventListener("click", ()=>{ settings.textColor = {type:"color", value: el.dataset.color}; save(); applyTextColor(); });
 });
-$("doneTitleInput").addEventListener("input", e=>{ settings.doneTitle = e.target.value; save(); applySettings(); });
-$("doneSubInput").addEventListener("input", e=>{ settings.doneSub = e.target.value; save(); applySettings(); });
+on("doneTitleInput", "input", e=>{ settings.doneTitle = e.target.value; save(); applySettings(); });
+on("doneSubInput", "input", e=>{ settings.doneSub = e.target.value; save(); applySettings(); });
 
-$("factoryBtn").addEventListener("click", ()=>{
+on("factoryBtn", "click", ()=>{
   if(confirm("استعادة كل الإعدادات الافتراضية؟ (لن تُحذف أذكارك)")){
     settings = {theme:"gold", fontScale:1, autoNext:true, sound:true, vibrate:true,
       mainBg:{type:"gradient", value:BG_PRESETS[0].css}, cardBg:{type:"auto", value:""},
@@ -2813,7 +3205,14 @@ $("factoryBtn").addEventListener("click", ()=>{
 
 /* ================= الزر العائم للسبحة ================= */
 const LS_FLOAT = "adhkari_float_v1";
-let floatState = load(LS_FLOAT, null) || {visible:false, x:null, y:null};
+/* حالة الزر العائم: بناخد أرقام صحيحة فقط، وأي شكل تاني بيرجع للافتراضي */
+const _rawFloat = loadObject(LS_FLOAT, {});
+const _numOrNull = v => (typeof v === "number" && isFinite(v)) ? v : null;
+let floatState = {
+  visible: _rawFloat.visible === true,
+  x: _numOrNull(_rawFloat.x),
+  y: _numOrNull(_rawFloat.y)
+};
 function saveFloat(){ try{ localStorage.setItem(LS_FLOAT, JSON.stringify(floatState)); }catch(e){} }
 
 function placeFloat(x, y){
@@ -2953,10 +3352,7 @@ document.addEventListener("freeze", flushState, false);
   try{
     if(localStorage.getItem(LS_SEED)) return;
     DEFAULT_GROUPS.forEach(ensureGroup);
-    const norm = t => (t || "")
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-      .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
-      .replace(/\s+/g, " ").trim();
+    const norm = normalizeText;
     const seen = new Set(adhkar.map(d=> (d.cat || "") + "|" + norm(d.text).slice(0, 70)));
     const addMany = (arr, cat) => arr.forEach(d=>{
       const key = cat + "|" + norm(d.text).slice(0, 70);
@@ -2978,10 +3374,7 @@ document.addEventListener("freeze", flushState, false);
 (function refreshDefaultAdhkarV4(){
   try{
     if(localStorage.getItem(LS_SEED_V4)) return;
-    const norm = t => (t || "")
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-      .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
-      .replace(/\s+/g, " ").trim();
+    const norm = normalizeText;
     const oldKeys = new Set(PREV_DEFAULT_TEXTS);
     const sets = [
       ["أذكار الصباح", MORNING_ADHKAR],
@@ -3005,8 +3398,12 @@ document.addEventListener("freeze", flushState, false);
     });
     save(); saveGroups();
     localStorage.setItem(LS_SEED_V4, "1");
-    current = 0; done = 0;
-    if(typeof countOf === "function" && viewList.length) done = countOf(0);
+    /* مهم: نعيد بناء قائمة المجموعة قبل قراءة العدّاد، وإلا العدّاد بيرجع صفر
+       والقائمة (viewList) لسه فاضية وقت الترقية. */
+    computeView();
+    if(current >= viewList.length) current = 0;
+    done = countOf(current);
+    if(!viewList.length) finished = false;
   }catch(e){ console.error("refresh v4:", e); }
 })();
 
@@ -3061,10 +3458,7 @@ try{
 (function addNewGroupsV5(){
   try{
     if(localStorage.getItem(LS_SEED_V5)) return;
-    const norm = t => (t || "")
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-      .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
-      .replace(/\s+/g, " ").trim();
+    const norm = normalizeText;
     const NEW = [
       ["أذكار الاستيقاظ من النوم", WAKE_ADHKAR],
       ["الذكر بعد الفراغ من الوضوء", WUDU_ADHKAR],
@@ -3101,10 +3495,7 @@ try{
 (function seedV6(){
   try{
     if(localStorage.getItem(LS_SEED_V6)) return;
-    const norm = t => (t || "")
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-      .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
-      .replace(/\s+/g, " ").trim();
+    const norm = normalizeText;
     const BASMALA = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ";
     let touched = false;
 
@@ -3164,10 +3555,13 @@ try{
 
 /* لو كان محفوظًا على ذكر مكتمل (أُغلق التطبيق لحظة الانتقال) → انتقل للذي بعده */
 try{
-  if(!finished && adhkar.length && current < adhkar.length - 1 && done >= Math.max(1, adhkar[current].count|0)){
+  if(!finished && viewList.length && current < viewList.length - 1 && done >= Math.max(1, viewList[current].count|0)){
     current++; done = countOf(current); render();
   }
 }catch(e){ console.error("resume:", e); }
+
+/* الإقلاع خلص بنجاح → نقفل شريط الإنقاذ */
+try{ if(typeof window.__bootOk === "function") window.__bootOk(); }catch(e){}
 </script>
 </body>
 </html>

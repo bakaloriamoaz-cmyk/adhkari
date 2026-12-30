@@ -1,6 +1,6 @@
 {
   "name": "adhkari-app",
-  "version": "1.0.0",
+  "version": "1.10.0",
   "description": "تطبيق أذكار عربي — إضافة أذكار، خلفيات مخصصة، ستايلات، انتقال تلقائي",
   "scripts": {
     "sync": "npx cap sync",

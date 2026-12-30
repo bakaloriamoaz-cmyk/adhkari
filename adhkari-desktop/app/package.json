@@ -1,9 +1,0 @@
-{
-  "name": "adhkari",
-  "version": "1.9.0",
-  "description": "أذكاري — وردك اليومي",
-  "main": "main.js",
-  "author": "أذكاري",
-  "license": "MIT",
-  "private": true
-}

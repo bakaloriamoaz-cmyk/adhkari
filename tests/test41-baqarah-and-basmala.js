@@ -1,6 +1,6 @@
 /* اختبار 41: آخر آيتين من البقرة أول أذكار النوم + البسملة قبل كل سورة */
 const { chromium } = require('playwright');
-const APP = 'file:///home/user/adhkar-app/www/index.html';
+const APP = 'file://' + require('path').join(__dirname, '..', 'adhkar-app', 'www', 'index.html');
 let pass = 0, fail = 0;
 const ok = (n, c, extra = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (extra ? '  → ' + extra : '')); };
 

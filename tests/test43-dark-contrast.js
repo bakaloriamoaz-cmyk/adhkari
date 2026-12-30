@@ -1,7 +1,7 @@
 /* فحوصات: وضوح أزرار «سرعة الحركة» و«حدود النص» في الستايلات الغامقة (نيون/ليلي)
    + تخفيف بهتان خلفية البطاقة في النيون */
 const {chromium}=require('playwright');
-const APP='file:///home/user/adhkar-app/www/index.html';
+const APP = 'file://' + require('path').join(__dirname, '..', 'adhkar-app', 'www', 'index.html');
 let pass=0,fail=0;
 const ok=(n,c,x='')=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n+(x?'  → '+x:''));};
 

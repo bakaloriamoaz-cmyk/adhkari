@@ -1,0 +1,101 @@
+name: بناء نسخة ويندوز
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+    paths:
+      - "adhkari-desktop/**"
+      - "adhkar-app/www/**"
+      - "tools/**"
+      - ".github/workflows/desktop-windows.yml"
+  pull_request:
+    paths:
+      - "adhkari-desktop/**"
+      - "adhkar-app/www/**"
+      - "tools/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ويندوز ${{ matrix.arch }} (بورتابل + سيت اب)
+    runs-on: windows-latest
+    concurrency:
+      group: win-${{ github.ref }}-${{ matrix.arch }}
+      cancel-in-progress: true
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, ia32, arm64]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: إعداد Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تثبيت الحزم
+        working-directory: adhkari-desktop
+        run: npm install --no-audit --no-fund
+
+      - name: توليد الواجهة من المصدر الوحيد
+        working-directory: adhkari-desktop
+        run: npm run sync
+
+      - name: بناء البورتابل + السيت اب
+        working-directory: adhkari-desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          set +e
+          npx electron-builder --win portable nsis --${{ matrix.arch }} --publish never > build.log 2>&1
+          code=$?
+          echo "exit=$code"
+          tail -30 build.log
+          if [ $code -ne 0 ]; then
+            echo "::error::فشل بناء ${{ matrix.arch }} — أهم أسطر الخطأ:"
+            grep -aiE "error|⨯|cannot|failed|not found|EPERM|ENOENT" build.log | tail -12 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit $code
+
+      - name: عرض الملفات الناتجة
+        if: always()
+        working-directory: adhkari-desktop
+        run: |
+          ls -lh dist || true
+          if [ -d dist ]; then
+            du -sh dist/* 2>/dev/null | while IFS= read -r line; do echo "::notice::الحجم: $line"; done
+          fi
+          if [ -f dist/win-unpacked/resources/app.asar ]; then
+            echo "::notice::app.asar = $(du -h dist/win-unpacked/resources/app.asar | cut -f1)"
+          fi
+          for f in dist/win-*unpacked/resources/app.asar; do
+            [ -f "$f" ] && echo "::notice::$(basename $(dirname $(dirname $f))): $(du -h $f | cut -f1)"
+          done
+
+      - name: رفع الملفات الناتجة
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adhkari-Windows-${{ matrix.arch }}
+          path: |
+            adhkari-desktop/dist/*.exe
+          if-no-files-found: error
+
+      - name: نشر على Releases (عند وسم v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe --clobber \
+            || gh release create "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe \
+                 --title "أذكاري $GITHUB_REF_NAME" \
+                 --notes "نسخة ويندوز: بورتابل + سيت اب (x64 · ia32 · arm64)"

@@ -50,6 +50,12 @@ for %%d in (mdpi hdpi xhdpi xxhdpi xxxhdpi) do (
   copy /y "app-icons\foreground-%%d.png" "android\app\src\main\res\mipmap-%%d\ic_launcher_foreground.png" >nul
 )
 
+echo == نسخ MainActivity وضبط النسخة ==
+if not exist "android\app\src\main\java\com\adhkari\app" mkdir "android\app\src\main\java\com\adhkari\app"
+copy /y "native\MainActivity.java" "android\app\src\main\java\com\adhkari\app\MainActivity.java" >nul
+node "..\tools\patch-android.js"
+if errorlevel 1 ( echo [X] فشل ضبط النسخة & pause & exit /b 1 )
+
 echo == مزامنة ملفات الويب ==
 call npx cap sync android
 if errorlevel 1 ( echo [X] فشل cap sync & pause & exit /b 1 )

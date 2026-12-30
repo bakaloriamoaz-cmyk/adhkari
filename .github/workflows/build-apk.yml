@@ -1,16 +1,67 @@
-name: Build APK
+name: بناء APK
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ "v*" ]
+  pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # 1) الفحوصات: بوابة جودة قبل أي بناء
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: إعداد Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تثبيت الحزم
+        run: npm install --no-audit --no-fund
+
+      - name: تثبيت متصفح Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: تشغيل الفحوصات
+        run: |
+          # مهم: GitHub بيشغّل run بـ bash -e، فلازم set +e قبل الأنبوب
+          set +e
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/tests.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # نطلّع الفحوصات الراسبة كـ annotations عشان تبان في الـ PR مباشرة
+            found=$(grep -E "^FAIL" /tmp/tests.log | head -12)
+            [ -z "$found" ] && found=$(grep -E "=====|نتيجة:|فشلت" /tmp/tests.log | head -12)
+            if [ -z "$found" ]; then found=$(tail -12 /tmp/tests.log); fi
+            echo "$found" | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::$line"
+            done
+          fi
+          exit "$status"
+
+  # 2) بناء APK
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write        # مطلوب لرفع الأصل على Releases عند وسم v*
     defaults:
       run:
         working-directory: adhkar-app
+    env:
+      # سياق runner.temp مش متاح في env على مستوى الـ job — نستخدم github.workspace
+      ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/.ci/release.keystore
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,17 +76,37 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: إعداد Android SDK
-        uses: android-actions/setup-android@v3
+      - name: التحقق من Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-<غير معيّن>}"
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            echo "::error::مفيش Android SDK على الـ runner"
+            exit 1
+          fi
+          ls "$SDK/platforms" || true
+          ls "$SDK/build-tools" || true
 
-      - name: تنزيل متطلبات Android
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+      - name: تنزيل متطلبات Android (لو ناقصة)
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then
+            echo "::warning::sdkmanager مش موجود — هنعتمد على المكوّنات المثبتة مسبقًا"
+            exit 0
+          fi
+          yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
+          for pkg in "platforms;android-34" "build-tools;34.0.0" "platform-tools"; do
+            yes | "$SDKM" --sdk_root="$SDK" "$pkg" >/dev/null 2>&1 || echo "::warning::تعذّر تثبيت $pkg"
+          done
+          ls "$SDK/platforms" "$SDK/build-tools" || true
 
       - name: تثبيت الحزم
         run: npm install --no-audit --no-fund
 
       - name: إضافة منصة أندرويد
-        run: npx cap add android || true
+        run: npx cap add android
 
       - name: مزامنة ملفات الويب
         run: npx cap sync android
@@ -49,15 +120,77 @@ jobs:
             cp -f "app-icons/round-$d.png"      "$RES/mipmap-$d/ic_launcher_round.png"
             cp -f "app-icons/foreground-$d.png" "$RES/mipmap-$d/ic_launcher_foreground.png"
           done
+          mkdir -p "$RES/values"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B3D2E</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
 
-      - name: بناء APK
+      - name: ضبط النسخة والتوقيع
+        working-directory: .
+        run: node tools/patch-android.js
+
+      - name: فك تشفير مفتاح التوقيع (لو موجود)
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        run: |
+          mkdir -p "$(dirname "$ANDROID_KEYSTORE_PATH")"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          ls -l "$ANDROID_KEYSTORE_PATH"
+
+      - name: بناء APK (release لو فيه مفتاح، وإلا debug)
         working-directory: adhkar-app/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          if [ -n "$ANDROID_KEYSTORE_PATH" ] && [ -f "$ANDROID_KEYSTORE_PATH" ]; then
+            ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m"
+            cp app/build/outputs/apk/release/app-release.apk /tmp/Adhkari.apk
+          else
+            echo "::warning::مفيش مفتاح توقيع release — البناء debug (مناسب للتجربة فقط، مش للنشر)"
+            ./gradlew assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m"
+            cp app/build/outputs/apk/debug/app-debug.apk /tmp/Adhkari.apk
+          fi
+          ls -lh /tmp/Adhkari.apk
+
+      - name: تسمية الملف بالنسخة
+        working-directory: .      # الـjob افتراضيًا جوّه adhkar-app
+        run: |
+          VER=$(node -p "require('./adhkar-app/package.json').version")
+          mv /tmp/Adhkari.apk "/tmp/Adhkari-$VER.apk"
+          ls -lh /tmp/Adhkari-*.apk
+
+      - name: التحقق من توقيع الـAPK (release ولا debug)
+        if: always()
+        working-directory: .
+        run: |
+          set +e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          AS=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          [ -x "$AS" ] || AS="$(command -v apksigner)"
+          APK=$(ls /tmp/Adhkari-*.apk 2>/dev/null | head -1)
+          [ -n "$APK" ] || APK=/tmp/Adhkari.apk
+          if [ -x "$AS" ] && [ -f "$APK" ]; then
+            OUT=$("$AS" verify --print-certs "$APK" 2>&1)
+            echo "$OUT" | head -8
+            if echo "$OUT" | grep -qi "CN=Android Debug"; then
+              echo "::warning::الـAPK موقّع بـ debug — أضف أسرار التوقيع (ANDROID_KEYSTORE_BASE64 …) عشان يبقى release"
+            else
+              echo "::notice::الـAPK موقّع بـ release key ✅"
+            fi
+            echo "$OUT" | grep -iE "certificate DN|SHA-256" | head -3 | while IFS= read -r l; do echo "::notice::$l"; done
+          else
+            echo "::warning::مش لاقي apksigner أو الـAPK للتحقق"
+          fi
 
       - name: رفع الملف الناتج
         uses: actions/upload-artifact@v4
         with:
           name: Adhkari-apk
-          path: adhkar-app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: /tmp/Adhkari-*.apk
+
+      - name: نشر على Releases (عند وسم v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" /tmp/Adhkari-*.apk --clobber \
+            || gh release create "$GITHUB_REF_NAME" /tmp/Adhkari-*.apk --title "أذكاري $GITHUB_REF_NAME" \
+                 --notes "أذكاري $GITHUB_REF_NAME — نسخة أندرويد (APK) + نسخة ويندوز (EXE)." 

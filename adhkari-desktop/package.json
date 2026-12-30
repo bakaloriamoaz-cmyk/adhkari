@@ -1,16 +1,64 @@
 {
   "name": "adhkari-desktop",
-  "version": "1.0.0",
-  "main": "index.js",
+  "version": "1.10.0",
+  "private": true,
+  "description": "أذكاري — نسخة الكمبيوتر (Electron) لويندوز 10/11",
+  "license": "MIT",
+  "author": "أذكاري",
+  "main": "app/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "sync": "node ../tools/sync-desktop.js",
+    "prestart": "npm run sync",
+    "start": "electron .",
+    "prepackage:win": "npm run sync",
+    "package:win": "electron-builder --win",
+    "package:win:portable": "electron-builder --win portable",
+    "package:win:setup": "electron-builder --win nsis",
+    "package:win:dir": "electron-builder --win --dir"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "build": {
+    "appId": "com.adhkari.desktop",
+    "productName": "Adhkari",
+    "copyright": "أذكاري",
+    "asar": true,
+    "compression": "maximum",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "package.json",
+      "!**/*.map",
+      "!**/*.md",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "portable": {
+      "artifactName": "Adhkari-${version}-${arch}-portable.${ext}",
+      "requestExecutionLevel": "user",
+      "unicode": true
+    },
+    "nsis": {
+      "artifactName": "Adhkari-${version}-${arch}-setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "أذكاري",
+      "deleteAppDataOnUninstall": false,
+      "unicode": true
+    }
+  },
   "devDependencies": {
-    "@electron/packager": "^18.4.4",
-    "electron": "^33.4.11"
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
   }
 }

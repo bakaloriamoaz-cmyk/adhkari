@@ -1,6 +1,6 @@
 /* فحوصات: شاشة الإتمام (إخفاء تلقائي + تصميم جديد) + زر إعادة الكل + سرعة الانتقال + ثيم فلسطين + التلميحات */
 const {chromium}=require('playwright');
-const APP='file:///home/user/adhkar-app/www/index.html';
+const APP = 'file://' + require('path').join(__dirname, '..', 'adhkar-app', 'www', 'index.html');
 let pass=0,fail=0;
 const ok=(n,c,x='')=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n+(x?'  → '+x:''));};
 
@@ -135,7 +135,8 @@ ok('ثيم فلسطين بيتفعّل', ps.theme==='palestine');
 ok('خلفية الواجهة صورة حقيقية (jpg)', /ps-bg\.jpg/.test(ps.bgImage), ps.bgImage.slice(0,50));
 ok('البطاقة خامتها صورة حقيقية (jpg)', /ps-card\.jpg/.test(ps.cardImage), ps.cardImage.slice(0,50));
 ok('مفيش رسومات أكواد جوه البطاقة', ps.noLineArt===true);
-ok('شريط العلم أعلى الشاشة', ps.stripeH==='3px' && ps.stripeBg===true, ps.stripeH);
+/* شريط الألوان اللي كان فوق الشاشة اتشال بطلب المستخدم (1.10.0) */
+ok('مفيش شريط ألوان فوق الشاشة', ps.stripeBg===false || ps.stripeH==='auto', `${ps.stripeH}|${ps.stripeBg}`);
 
 ok('مفيش أخطاء JS', errs.length===0, errs.slice(0,2).join(' | '));
 console.log(`\nنتيجة: ${pass} نجح / ${fail} فشل`);
