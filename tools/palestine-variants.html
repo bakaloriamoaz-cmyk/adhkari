@@ -265,8 +265,8 @@
       var wrap = document.getElementById("fsWrap");
       var big = document.getElementById("fsFrame");
       wrap.classList.add("on");
-      big.src = "/";
       big.onload = function(){ boot(big, v.n); };
+      big.src = "/";
       document.getElementById("fsClose").onclick = function(){
         wrap.classList.remove("on");
         big.src = "about:blank";
