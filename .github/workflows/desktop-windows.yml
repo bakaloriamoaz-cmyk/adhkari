@@ -94,8 +94,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            && gh release upload "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe --clobber \
-            || gh release create "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe \
-                 --title "أذكاري $GITHUB_REF_NAME" \
-                 --notes "نسخة ويندوز: بورتابل + سيت اب (x64 · ia32 · arm64)"
+          # مهام المصفوفة (x64/ia32/arm64) + بناء الأندرويد بيحاولوا ينشروا في نفس
+          # اللحظة على نفس الوسم — فالإنشاء ممكن يتعارض. بنعيد المحاولة بدل ما نفشل.
+          for i in 1 2 3 4 5 6; do
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              if gh release upload "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe --clobber; then
+                echo "::notice::اترفع على $GITHUB_REF_NAME (محاولة $i)"; exit 0
+              fi
+            else
+              if gh release create "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe \
+                   --title "أذكاري $GITHUB_REF_NAME" \
+                   --notes "نسخة أندرويد (APK) + نسخة ويندوز: بورتابل + سيت اب (x64 · ia32 · arm64)"; then
+                echo "::notice::الـRelease اتعمل (محاولة $i)"; exit 0
+              fi
+            fi
+            echo "محاولة $i فشلت — هستنى 15 ثانية"
+            sleep 15
+          done
+          echo "::error::تعذّر الرفع على الـRelease بعد 6 محاولات"
+          exit 1
