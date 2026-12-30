@@ -49,6 +49,10 @@
     background:#000;border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 0 0 3px #0a0b0d;
   }
   .phone iframe{width:100%;height:100%;border:0;display:block;background:#000}
+  .phone .fail{
+    position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:18px;
+    background:rgba(10,12,14,.92);color:#f2f4f3;font-size:.82rem;line-height:1.9
+  }
   .vfoot{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px 16px}
   .btn{
     flex:1 1 auto;min-width:78px;cursor:pointer;font:inherit;font-size:.8rem;font-weight:800;
@@ -176,17 +180,26 @@
     return true;
   }
 
-  function boot(fr, n){
+  function boot(fr, n, host){
     var tries = 0;
     var timer = setInterval(function(){
       tries++;
-      var ok = paint(fr, n);
+      var ok = false;
+      try{ ok = paint(fr, n); }catch(e){ ok = false; }
       if(ok){
         clearInterval(timer);
         goReader(fr);
-        setTimeout(function(){ paint(fr, n); }, 400);
+        setTimeout(function(){ try{ paint(fr, n); }catch(e){} }, 400);
       }
-      if(tries > 25) clearInterval(timer);
+      if(tries > 25){
+        clearInterval(timer);
+        if(!ok && host){
+          var msg = document.createElement("div");
+          msg.className = "fail";
+          msg.innerHTML = "المعاينة مش قادرة توصل للتطبيق.<br>افتح الصفحة من سيرفر المعاينة:<br><code>npm run dev</code>";
+          host.appendChild(msg);
+        }
+      }
     }, 120);
   }
 
@@ -207,12 +220,12 @@
     }catch(e){}
   }
 
-  function mkFrame(n){
+  function mkFrame(n, phoneRef){
     var fr = document.createElement("iframe");
     fr.title = "معاينة الشكل " + n;
     fr.loading = "lazy";
     fr.src = "/";
-    fr.addEventListener("load", function(){ boot(fr, n); });
+    fr.addEventListener("load", function(){ boot(fr, n, phoneRef); });
     return fr;
   }
 
@@ -227,7 +240,7 @@
 
     var phone = document.createElement("div");
     phone.className = "phone";
-    var fr = mkFrame(v.n);
+    var fr = mkFrame(v.n, phone);
     phone.appendChild(fr);
 
     var foot = document.createElement("div");
@@ -265,7 +278,7 @@
       var wrap = document.getElementById("fsWrap");
       var big = document.getElementById("fsFrame");
       wrap.classList.add("on");
-      big.onload = function(){ boot(big, v.n); };
+      big.onload = function(){ boot(big, v.n, null); };
       big.src = "/";
       document.getElementById("fsClose").onclick = function(){
         wrap.classList.remove("on");
