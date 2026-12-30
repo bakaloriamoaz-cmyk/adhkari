@@ -61,5 +61,6 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log("▶ التطبيق:      http://localhost:" + PORT + "/");
   console.log("▶ معاينة الثيمات: http://localhost:" + PORT + "/tools/palestine-variants.html");
+  console.log("  (أو باختصار: /preview)");
   console.log("  (المصدر: " + ROOT + ")");
 });
