@@ -1,0 +1,111 @@
+/* =====================================================================
+   أشكال ثيم «فلسطين» — ٦ اقتراحات
+   ملف واحد بس، كل شكل متسكّب تحت كلاس على <body> (psv-1 … psv-6).
+   كل القواعد دي بتتطبق فوق ثيم فلسطين الأصلي، مش بدله:
+   مفيش صورة جديدة، مفيش تغيير في الألوان الأساسية، مفيش JS.
+   المعاينة: /tools/palestine-variants.html
+   ===================================================================== */
+
+/* ---------- ١) شريط الكوفية ---------- */
+/* نقش شبكة الكوفية (خطوط قطرية متقاطعة) أسفل الهيدر وأعلى الشريط السفلي،
+   وحاشية خفيفة على أرضية البطاقة. */
+body.psv-1 .topbar{position:relative}
+body.psv-1 .topbar::after,
+body.psv-1 .bottomnav::before{
+  content:"";position:absolute;left:0;right:0;height:11px;pointer-events:none;
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.60) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.60) 0 2px,transparent 2px 9px),
+    #15171b;
+  border-top:1px solid rgba(255,255,255,.22);
+  border-bottom:1px solid rgba(255,255,255,.22);
+  box-shadow:0 6px 16px rgba(0,0,0,.38);
+  z-index:4;
+}
+body.psv-1 .topbar::after{bottom:-11px}
+body.psv-1 .bottomnav{position:fixed}
+body.psv-1 .bottomnav::before{top:-11px}
+body.psv-1 .dhikr-card::after{
+  content:"";position:absolute;left:14px;right:14px;bottom:9px;height:6px;border-radius:99px;
+  background:
+    repeating-linear-gradient(45deg,rgba(16,22,20,.42) 0 2px,transparent 2px 8px),
+    repeating-linear-gradient(-45deg,rgba(16,22,20,.42) 0 2px,transparent 2px 8px);
+  pointer-events:none;
+}
+
+/* ---------- ٢) شريط العلم الجانبي ---------- */
+/* شريط ثلاثي (أسود/أبيض/أحمر) واقف على حافة البطاقة، وحافة حمراء للهيدر
+   وعلامة خضراء صغيرة جانب تصنيف الذكر. */
+body.psv-2 .dhikr-card::after{
+  content:"";position:absolute;top:16%;bottom:16%;right:-1px;width:7px;border-radius:99px;
+  background:linear-gradient(180deg,#12100f 0 33.3%,#f7f5f1 33.3% 66.6%,#c8102e 66.6% 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.20),0 4px 16px rgba(200,16,46,.38);
+  pointer-events:none;
+}
+body.psv-2 .topbar{border-inline-start:5px solid #c8102e}
+body.psv-2 .bottomnav{border-inline-start:5px solid #0f7a3d}
+body.psv-2 .card-tag{border-inline-start:3px solid #0f9d58;padding-inline-start:9px}
+body.psv-2 .progress-bar{box-shadow:inset 0 0 0 1px rgba(200,16,46,.35)}
+
+/* ---------- ٣) تطريز فلاحي ---------- */
+/* شريط تطريز (معينات حمراء بوسط أخضر) على أرضية البطاقة وعلى شريط التقدّم. */
+body.psv-3 .dhikr-card::after{
+  content:"";position:absolute;left:10px;right:10px;bottom:6px;height:14px;
+  border-radius:0 0 20px 20px;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14'%3E%3Crect width='22' height='14' fill='%23f7f5f1'/%3E%3Cpath d='M11 1 18 7 11 13 4 7Z' fill='%23c8102e'/%3E%3Ccircle cx='11' cy='7' r='2' fill='%230f9d58'/%3E%3Cpath d='M0 7h3M19 7h3' stroke='%2312100f' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-size:22px 14px;background-repeat:repeat-x;background-position:center bottom;
+  opacity:.92;
+}
+body.psv-3 .progress-bar{
+  height:12px;border-radius:6px;
+  background-color:#f7f5f1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14'%3E%3Crect width='22' height='14' fill='%23f7f5f1'/%3E%3Cpath d='M11 1 18 7 11 13 4 7Z' fill='%23c8102e'/%3E%3Ccircle cx='11' cy='7' r='2' fill='%230f9d58'/%3E%3C/svg%3E");
+  background-size:22px 14px;background-repeat:repeat-x;
+}
+body.psv-3 .progress-fill{background:linear-gradient(90deg,#0f7a3d,#12a75e)}
+body.psv-3 .ctrl-btn.primary{border:1.5px dashed rgba(255,255,255,.5)}
+
+/* ---------- ٤) خريطة + غصن زيتون ---------- */
+/* خريطة فلسطين بخط رفيع + غصن زيتون كعلامة مائية باهتة على البطاقة،
+   وغصن صغير جانب الشعار في الهيدر. */
+body.psv-4 .dhikr-card::after{
+  content:"";position:absolute;left:2%;bottom:4%;width:60%;height:70%;pointer-events:none;opacity:.12;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='160' viewBox='0 0 200 160'%3E%3Cg fill='none' stroke='%23101614' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M38 18 58 26 74 22 92 34 104 30 122 44 136 40 150 54 146 72 134 86 136 104 124 120 112 112 104 128 92 118 84 132 72 124 74 104 62 94 66 76 54 66 58 46 44 36Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%230f7a3d' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M20 150q34-20 70-38'/%3E%3Cpath d='M44 137q-10-10-6-20 10 2 14 12'/%3E%3Cpath d='M62 128q-8-12-3-21 10 4 12 14'/%3E%3Cpath d='M80 119q-6-13 0-21 10 6 10 16'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain;
+}
+body.psv-4 .topbar::after{
+  content:"";position:absolute;left:8px;bottom:6px;width:54px;height:26px;pointer-events:none;opacity:.5;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cg fill='none' stroke='%23f7f5f1' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 34Q36 22 74 8'/%3E%3Cpath d='M22 27q-7-8-3-15 8 3 9 12'/%3E%3Cpath d='M40 21q-6-9-1-16 8 4 8 13'/%3E%3Cpath d='M58 14q-4-9 2-15 8 6 6 14'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain;
+}
+body.psv-4 .card-tag{background:rgba(15,122,61,.16);color:#0a6a3c}
+
+/* ---------- ٥) ظل قبة الصخرة ---------- */
+/* ظل القبة بخط رفيع خلف الهيدر وعلامة مائية كبيرة فوق شاشة القراءة. */
+body.psv-5 .topbar::after{
+  content:"";position:absolute;left:50%;margin-left:-52px;bottom:0;width:104px;height:52px;
+  pointer-events:none;opacity:.20;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='110' viewBox='0 0 160 110'%3E%3Cg fill='%23101614'%3E%3Cpath d='M80 4l5 13-5 3-5-3z'/%3E%3Cpath d='M80 22c-19 5-30 19-30 36h60c0-17-11-31-30-36z'/%3E%3Cpath d='M46 58h68v9H46z'/%3E%3Cpath d='M40 67h80v43H40z'/%3E%3C/g%3E%3C/svg%3E") no-repeat center bottom/contain;
+}
+body.psv-5 #viewReader{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='110' viewBox='0 0 160 110'%3E%3Cg fill='%23101614'%3E%3Cpath d='M80 4l5 13-5 3-5-3z'/%3E%3Cpath d='M80 22c-19 5-30 19-30 36h60c0-17-11-31-30-36z'/%3E%3Cpath d='M46 58h68v9H46z'/%3E%3Cpath d='M40 67h80v43H40z'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:top center;background-size:230px auto;
+}
+body.psv-5 .ring{box-shadow:0 0 0 2px rgba(15,157,88,.30),0 16px 36px rgba(0,0,0,.45)}
+body.psv-5 .card-tag{background:rgba(200,16,46,.14);color:#a50f28;border-color:rgba(200,16,46,.26)}
+
+/* ---------- ٦) حواف العلم الرفيعة ---------- */
+/* إطار رفيع جدًا حوالين الشاشة كلها بثلاثة ألوان (الثيم أصلاً فيه شريط علوي ٣px
+   — الشكل ده بيكمّله على الأربع حواف). */
+body.psv-6::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+  border:3px solid transparent;
+  border-image:linear-gradient(180deg,#12100f 0 33.3%,#f7f5f1 33.3% 66.6%,#0f7a3d 66.6% 100%) 1;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.20);
+}
+body.psv-6 .dhikr-card{border:1px solid rgba(200,16,46,.35)}
+body.psv-6 .card-tag{border-inline-end:3px solid #0f7a3d}
+body.psv-6 .topbar{border-bottom:1px solid rgba(255,255,255,.28)}
+
+/* ---------- احترام تقليل الحركة (زي باقي الثيم) ---------- */
+@media (prefers-reduced-motion:reduce){
+  body[class*="psv-"] *{animation-duration:.001ms!important;animation-iteration-count:1!important}
+}

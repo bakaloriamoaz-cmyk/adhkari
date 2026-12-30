@@ -63,7 +63,8 @@ adhkari-desktop/       نسخة الكمبيوتر (Electron + electron-builder)
   icon.ico             أيقونة البرنامج
   (app/index.html و app/img/)  بتتولّد من adhkar-app/www — مش متتبَّعة في Git
 tools/                 سكربتات مشتركة: مزامنة الواجهة · سيرفر تطوير · ضبط نسخة أندرويد
-  palestine-variants.html   معاينة أشكال ثيم فلسطين (`/tools/...` مع npm run dev)
+  palestine-variants.html   معاينة أشكال ثيم فلسطين: ٦ أشكال، كل واحدة = التطبيق الحقيقي + CSS
+  ps-variants.css           أشكال الثيم الستة (CSS خالص، بيتحمّل في المعاينة بس)
 tests/                 فحوصات Playwright لكل الشاشات والستايلات (test*.js)
 صور/                   لقطات من النسخ النهائية
 package.json           أوامر المشروع: dev · test · start · build:apk · package:win
@@ -86,7 +87,7 @@ npm test             # كل الفحوصات (Playwright) — بيرجّع كو�
 | الرابط | المحتوى |
 |---|---|
 | `/` | التطبيق نفسه (نفس ملف الـ APK) |
-| `/tools/palestine-variants.html` | أشكال مقترحة لثيم فلسطين (اختر شكل) |
+| `/tools/palestine-variants.html` | ٦ أشكال لثيم فلسطين — كل معاينة هي التطبيق نفسه شغّال جوّه iframe + `ps-variants.css` |
 
 ### الأندرويد
 ```bash
