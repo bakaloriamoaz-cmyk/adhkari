@@ -102,6 +102,24 @@ bash build.sh          # يطلع Adhkari.apk في جذر المستودع
 > و`ANDROID_KEY_ALIAS` و`ANDROID_KEY_PASSWORD` قبل البناء — السكربت بيبني `release` تلقائيًا،
 > وإلا بيبني `debug` (للتجربة فقط). نفس المتغيرات تستخدمها GitHub Actions من الأسرار.
 
+#### توقيع نسخة الأندرويد (Release)
+عشان الـAPK يبقى **موقّع بشكل رسمي** (يقبل التحديث فوق نسخة مثبّتة + ينفع للنشر):
+
+1. المفتاح موجود في `.ci/release.keystore` والقيم الأربعة في `.ci/keystore-secrets.txt`
+   (المجلد `.ci/` مستثنى من Git — **متعمّد**). انقله لمدير باسوردات واعمله نسخة احتياطية.
+2. ارفع القيم في GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| الاسم | القيمة |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | محتوى `.ci/ANDROID_KEYSTORE_BASE64.txt` (سطر واحد) |
+| `ANDROID_KEYSTORE_PASSWORD` | من `.ci/keystore-secrets.txt` |
+| `ANDROID_KEY_ALIAS` | `adhkari` |
+| `ANDROID_KEY_PASSWORD` | نفس `ANDROID_KEYSTORE_PASSWORD` |
+
+3. بعد إضافة الأسرار، أي وسم `v*` جديد بينتج APK موقّع بـrelease، وخطوة
+   «التحقق من توقيع الـAPK» في الـCI بتطبع الشهادة كـannotation للتأكيد.
+
+
 ### الكمبيوتر (ويندوز)
 ```bash
 cd adhkari-desktop

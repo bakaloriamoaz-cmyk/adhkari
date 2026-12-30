@@ -155,6 +155,29 @@ jobs:
           mv /tmp/Adhkari.apk "/tmp/Adhkari-$VER.apk"
           ls -lh /tmp/Adhkari-*.apk
 
+      - name: التحقق من توقيع الـAPK (release ولا debug)
+        if: always()
+        working-directory: .
+        run: |
+          set +e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          AS=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          [ -x "$AS" ] || AS="$(command -v apksigner)"
+          APK=$(ls /tmp/Adhkari-*.apk 2>/dev/null | head -1)
+          [ -n "$APK" ] || APK=/tmp/Adhkari.apk
+          if [ -x "$AS" ] && [ -f "$APK" ]; then
+            OUT=$("$AS" verify --print-certs "$APK" 2>&1)
+            echo "$OUT" | head -8
+            if echo "$OUT" | grep -qi "CN=Android Debug"; then
+              echo "::warning::الـAPK موقّع بـ debug — أضف أسرار التوقيع (ANDROID_KEYSTORE_BASE64 …) عشان يبقى release"
+            else
+              echo "::notice::الـAPK موقّع بـ release key ✅"
+            fi
+            echo "$OUT" | grep -iE "certificate DN|SHA-256" | head -3 | while IFS= read -r l; do echo "::notice::$l"; done
+          else
+            echo "::warning::مش لاقي apksigner أو الـAPK للتحقق"
+          fi
+
       - name: رفع الملف الناتج
         uses: actions/upload-artifact@v4
         with:
