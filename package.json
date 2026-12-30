@@ -1,6 +1,6 @@
 {
   "name": "adhkari",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "private": true,
   "description": "أذكاري — تطبيق أذكار عربي يعمل على أندرويد وويندوز بدون إنترنت",
   "license": "MIT",
@@ -10,7 +10,9 @@
     "sync:desktop": "node tools/sync-desktop.js",
     "start": "npm --prefix adhkari-desktop start",
     "build:apk": "bash adhkar-app/build.sh",
-    "package:win": "npm --prefix adhkari-desktop run package:win"
+    "package:win": "npm --prefix adhkari-desktop run package:win",
+    "build:web": "node tools/build-web.js",
+    "icons": "python3 tools/make-icons.py"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

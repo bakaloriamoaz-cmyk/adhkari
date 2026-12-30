@@ -1,6 +1,7 @@
 # اعتماديات ومخرجات بناء
 node_modules/
 dist/
+dist-web/
 build/
 out/
 .gradle/

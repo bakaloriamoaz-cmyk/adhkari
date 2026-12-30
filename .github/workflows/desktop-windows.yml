@@ -20,6 +20,7 @@ jobs:
   build:
     name: ويندوز ${{ matrix.arch }} (بورتابل + سيت اب)
     runs-on: windows-latest
+    timeout-minutes: 45
     concurrency:
       group: win-${{ github.ref }}-${{ matrix.arch }}
       cancel-in-progress: true
@@ -81,6 +82,55 @@ jobs:
             [ -f "$f" ] && echo "::notice::$(basename $(dirname $(dirname $f))): $(du -h $f | cut -f1)"
           done
 
+      - name: فحص إن البرنامج بيفتح فعلاً (smoke test)
+        if: matrix.arch == 'x64'
+        working-directory: adhkari-desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          # مهلة أمان: لو التطبيق علّق (مثلاً نافذة فتحت ومقفلتش) مش نسيب الجوب يعلّق
+          run_timeout() { # $1 = ثواني، والباقي الأمر
+            local secs=$1; shift
+            "$@" & local pid=$!
+            for _ in $(seq 1 "$secs"); do
+              sleep 1
+              kill -0 "$pid" 2>/dev/null || { wait "$pid"; return $?; }
+            done
+            kill "$pid" 2>/dev/null
+            return 124
+          }
+
+          OUT="$(pwd -W 2>/dev/null || pwd)"
+          UNPACKED=$(ls dist/win-unpacked/*.exe 2>/dev/null | head -1)
+          PORTABLE=$(ls dist/*portable.exe 2>/dev/null | head -1)
+          echo "unpacked=$UNPACKED"
+          echo "portable=$PORTABLE"
+
+          ADHKARI_SMOKE_OUT="$OUT/smoke-unpacked.txt" run_timeout 60 "$UNPACKED" --smoke-test
+          C1=$?
+          echo "--- unpacked exit=$C1 ---"; cat smoke-unpacked.txt 2>/dev/null || true
+
+          ADHKARI_SMOKE_OUT="$OUT/smoke-portable.txt" run_timeout 90 "$PORTABLE" --smoke-test
+          C2=$?
+          echo "--- portable exit=$C2 ---"; cat smoke-portable.txt 2>/dev/null || true
+
+          if [ "$C1" -ne 0 ] || [ "$C2" -ne 0 ]; then
+            echo "::error::التطبيق المغلّف مش بيفتح (unpacked=$C1 · portable=$C2)"
+            if [ -n "${{ github.event.pull_request.number }}" ]; then
+              {
+                echo "### فشل فحص التشغيل (Windows smoke test) 🔴"
+                echo '```'
+                cat smoke-unpacked.txt 2>/dev/null || true
+                cat smoke-portable.txt 2>/dev/null || true
+                echo '```'
+              } > smoke-comment.md
+              gh pr comment "${{ github.event.pull_request.number }}" --body-file smoke-comment.md || true
+            fi
+            exit 1
+          fi
+          echo "::notice::التطبيق فتح وحمّل الواجهة بنجاح (unpacked + portable)"
+
       - name: رفع الملفات الناتجة
         uses: actions/upload-artifact@v4
         with:
@@ -112,4 +162,49 @@ jobs:
             sleep 15
           done
           echo "::error::تعذّر الرفع على الـRelease بعد 6 محاولات"
+          exit 1
+
+  web:
+    name: نسخة المتصفح (ملف مضغوط خفيف)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: إعداد Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: بناء نسخة المتصفح
+        run: node tools/build-web.js
+
+      - name: رفع الملف الناتج
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adhkari-Web
+          path: dist-web/*.zip
+          if-no-files-found: error
+
+      - name: نشر على Releases (عند وسم v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              if gh release upload "$GITHUB_REF_NAME" dist-web/*.zip --clobber; then
+                echo "::notice::نسخة المتصفح اترفعت (محاولة $i)"; exit 0
+              fi
+            else
+              if gh release create "$GITHUB_REF_NAME" dist-web/*.zip \
+                   --title "أذكاري $GITHUB_REF_NAME" \
+                   --notes "نسخة أندرويد (APK) + ويندوز (portable/setup) + نسخة المتصفح"; then
+                echo "::notice::الـRelease اتعمل (محاولة $i)"; exit 0
+              fi
+            fi
+            sleep 15
+          done
+          echo "::error::تعذّر الرفع على الـRelease"
           exit 1
