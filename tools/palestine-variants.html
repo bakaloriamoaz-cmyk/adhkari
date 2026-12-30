@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أشكال ثيم فلسطين — معاينة حقيقية</title>
+<title>أشكال ثيم فلسطين — صور ومعاينة</title>
 <style>
   :root{
     --bg:#0d0f12;--panel:#15181d;--panel2:#1b1f26;--line:rgba(255,255,255,.10);
@@ -21,15 +21,17 @@
   a{color:var(--grn)}
   .head{max-width:1400px;margin:0 auto 22px}
   .head h1{margin:0 0 8px;font-size:clamp(1.25rem,3vw,1.8rem)}
-  .head p{margin:0;color:var(--dim);font-size:.92rem;line-height:1.8;max-width:70ch}
+  .head p{margin:0;color:var(--dim);font-size:.92rem;line-height:1.8;max-width:74ch}
   .head .links{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
   .head .links a{
     text-decoration:none;font-size:.85rem;font-weight:800;padding:8px 14px;border-radius:99px;
     background:var(--panel2);border:1px solid var(--line);color:var(--ink)
   }
+  .sheet{max-width:1400px;margin:0 auto 24px;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+  .sheet img{display:block;width:100%;height:auto}
   .grid{
     max-width:1400px;margin:0 auto;display:grid;gap:18px;
-    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
   }
   .vcard{
     background:var(--panel);border:1px solid var(--line);border-radius:22px;overflow:hidden;
@@ -39,20 +41,16 @@
   .vhead{display:flex;gap:10px;align-items:flex-start;padding:14px 16px 10px}
   .num{
     flex:0 0 auto;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
-    font-weight:900;font-size:.9rem;color:#fff;
-    background:linear-gradient(145deg,#e21c3c,#8c0a1e)
+    font-weight:900;font-size:.9rem;color:#fff;background:linear-gradient(145deg,#e21c3c,#8c0a1e)
   }
   .vhead h2{margin:0;font-size:1rem}
   .vhead p{margin:4px 0 0;font-size:.8rem;color:var(--dim);line-height:1.7}
   .phone{
-    position:relative;margin:0 14px;height:min(72vh,620px);border-radius:20px;overflow:hidden;
-    background:#000;border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 0 0 3px #0a0b0d;
+    position:relative;margin:0 14px;border-radius:18px;overflow:hidden;background:#000;
+    border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 0 0 3px #0a0b0d;aspect-ratio:390/844
   }
-  .phone iframe{width:100%;height:100%;border:0;display:block;background:#000}
-  .phone .fail{
-    position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:18px;
-    background:rgba(10,12,14,.92);color:#f2f4f3;font-size:.82rem;line-height:1.9
-  }
+  .phone img{display:block;width:100%;height:100%;object-fit:cover}
+  .phone iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
   .vfoot{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px 16px}
   .btn{
     flex:1 1 auto;min-width:78px;cursor:pointer;font:inherit;font-size:.8rem;font-weight:800;
@@ -68,10 +66,9 @@
     background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:14px 16px
   }
   .note b{color:var(--ink)}
-  /* عرض ملء الشاشة */
   .fs{position:fixed;inset:0;z-index:99999;background:#000;display:none}
   .fs.on{display:block}
-  .fs iframe{width:100%;height:100%;border:0;display:block}
+  .fs img,.fs iframe{width:100%;height:100%;object-fit:contain;border:0;display:block}
   .fs .close{
     position:absolute;top:12px;inset-inline-start:12px;z-index:2;cursor:pointer;font:inherit;
     font-weight:900;padding:10px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.25);
@@ -88,34 +85,31 @@
 <body>
 
 <div class="head">
-  <h1>أشكال ثيم «فلسطين» — معاينة حقيقية للتطبيق</h1>
+  <h1>أشكال ثيم «فلسطين» — ٦ اقتراحات</h1>
   <p>
-    كل بطاقة تحت دي مش صورة ولا رسمة: ده <b>التطبيق نفسه</b> شغّال جوانها بنفس ملف
-    <code>adhkar-app/www/index.html</code> اللي بيتبني منه الـ APK والنسخة المكتبية — الفرق الوحيد
-    إن كل واحدة متضاف عليها ملف <code>tools/ps-variants.css</code> (CSS خالص، صفر صور جديدة).
-    جرّب تلمس البطاقة جوّه أي معاينة وشوف حركة العدّاد بنفس الشكل.
-  </p>
-  <p style="margin-top:8px">
-    <b>لازم تتفتح من سيرفر المعاينة</b> (<code>npm run dev</code> ← <code>/tools/palestine-variants.html</code>)،
-    لأن المعاينات بتستدعي التطبيق الحقيقي من نفس السيرفر.
+    تحت كل شكل صورة للشاشة كما هيطلع عليها التطبيق بالقياسات والألوان الحقيقية
+    (زينة CSS من <code>tools/ps-variants.css</code> فوق الثيم الحالي، بدون أي صور جديدة).
+    ولو عايز تجرب الشكل حيًّا: زرار «معاينة حيّة» بيحمّل التطبيق نفسه جوّه البطاقة.
   </p>
   <div class="links">
+    <a href="/tools/shots/all.png" target="_blank" rel="noopener">كل الأشكال في صورة واحدة ↗</a>
     <a href="/" target="_blank" rel="noopener">افتح التطبيق كامل ↗</a>
-    <a href="#grid">الأشكال الستة</a>
     <a href="#" id="resetPick">امسح الاختيار</a>
   </div>
 </div>
+
+<div class="sheet"><img src="/tools/shots/all.png" alt="كل الأشكال الستة في لوحة واحدة" loading="lazy"></div>
 
 <div class="grid" id="grid"></div>
 
 <div class="note">
   <b>ملاحظات:</b>
-  ١) المعاينات بتشترك في نفس الذاكرة المحلية بتاعة التطبيق، فأي تسبيح تدوس عليه جوّه المعاينة بيتحفظ زي العادي.
-  ٢) الأخيرة (حواف العلم) بتكمّل الشريط العلوي ٣px اللي الثيم فيه أصلاً، فبقى إطار على الأربع حواف.
-  ٣) الستة كلهم شغالين مع «تقليل الحركة» في إعدادات النظام، وكلهم بدون صور زيادة (وزن أقل من ٤ كيلوبايتCSS).
+  ١) الصور دي مولّدة من نفس قيم التصميم (ألوان · قياسات · خطوط التطبيق)، فالشكل النهائي قريب جدًا منها.
+  ٢) «معاينة حيّة» بتحمّل التطبيق الحقيقي؛ أي تسبيح تدوس عليه جوّه المعاينة بيتحفظ في نفس ذاكرة التطبيق.
+  ٣) الستة كلهم شغالين مع «تقليل الحركة»، وكلهم أقل من ٤ كيلوبايت CSS.
 </div>
 
-<div class="fs" id="fsWrap"><button class="close" id="fsClose">✕ إغلاق</button><iframe id="fsFrame" title="معاينة ملء الشاشة"></iframe></div>
+<div class="fs" id="fsWrap"><button class="close" id="fsClose">✕ إغلاق</button><img id="fsImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -123,28 +117,27 @@
   "use strict";
 
   var VARIANTS = [
-    { n:1, t:"شريط الكوفية",
+    { n:1, t:"شريط الكوفية", img:"v1-keffiyeh",
       d:"نقش شبكة الكوفية أسفل الهيدر وأعلى الشريط السفلي + حاشية على أرضية البطاقة. أوضح شكل «فلسطيني» من أول نظرة." },
-    { n:2, t:"شريط العلم الجانبي",
+    { n:2, t:"شريط العلم الجانبي", img:"v2-flag-stripe",
       d:"شريط ثلاثي (أسود/أبيض/أحمر) واقف على حافة البطاقة + حافة حمراء للهيدر وخضراء للشريط السفلي. أهدى وأقرب للتصميم الحالي." },
-    { n:3, t:"تطريز فلاحي",
+    { n:3, t:"تطريز فلاحي", img:"v3-tatreez",
       d:"شريط تطريز بمعينات حمراء ووسط أخضر على أرضية البطاقة وعلى شريط التقدّم. أكثر دفء وتراث." },
-    { n:4, t:"خريطة + غصن زيتون",
+    { n:4, t:"خريطة + غصن زيتون", img:"v4-map-olive",
       d:"خريطة فلسطين بخط رفيع وغصن زيتون كعلامة مائية باهتة على البطاقة، وغصن صغير جانب الشعار." },
-    { n:5, t:"ظل قبة الصخرة",
+    { n:5, t:"ظل قبة الصخرة", img:"v5-dome",
       d:"ظل قبة بخط رفيع خلف الهيدر وعلامة مائية كبيرة فوق شاشة القراءة. رمزي وهادي جدًا." },
-    { n:6, t:"حواف العلم الرفيعة",
-      d:"إطار ٣px حوالين الشاشة كلها بثلاث ألوان، بيكمّل الشريط العلوي الموجود أصلاً. أقل تدخّل، أنضف شكل." }
+    { n:6, t:"حواف العلم الرفيعة", img:"v6-flag-edges",
+      d:"إطار ٣px حوالين الشاشة كلها بثلاث ألوان، بيكمّل الشريط العلوي الموجود أصلاً. أقل تدخّل، أنظف شكل." }
   ];
 
   var CSS_HREF = "/tools/ps-variants.css";
-  var frame = document.getElementById("grid");
+  var grid = document.getElementById("grid");
   var picked = Number(localStorage.getItem("ps_variant") || 0);
 
   function toast(msg){
     var el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("on");
+    el.textContent = msg; el.classList.add("on");
     clearTimeout(toast._t);
     toast._t = setTimeout(function(){ el.classList.remove("on"); }, 1800);
   }
@@ -152,14 +145,10 @@
   /* تثبيت الشكل على مستند الـ iframe (نفس الأصل ⇒ مسموح) */
   function paint(fr, n){
     var d = fr.contentDocument;
-    if(!d || !d.documentElement) return false;
-    if(!d.head) return false;
-
+    if(!d || !d.head) return false;
     if(!d.getElementById("psvCSS")){
       var link = d.createElement("link");
-      link.id = "psvCSS";
-      link.rel = "stylesheet";
-      link.href = CSS_HREF;
+      link.id = "psvCSS"; link.rel = "stylesheet"; link.href = CSS_HREF;
       d.head.appendChild(link);
     }
     var body = d.body;
@@ -167,20 +156,17 @@
     if(body.getAttribute("data-theme") !== "palestine") body.setAttribute("data-theme", "palestine");
     var cls = "psv-" + n;
     if(!body.classList.contains(cls)) body.classList.add(cls);
-
-    // التطبيق ممكن يعيد ضبط الثيم لوحده — نرجّع الشكل تاني
-    if(!d.body.dataset.psvWatch){
-      d.body.dataset.psvWatch = "1";
-      var mo = new MutationObserver(function(){
+    if(!body.dataset.psvWatch){
+      body.dataset.psvWatch = "1";
+      new MutationObserver(function(){
         if(body.getAttribute("data-theme") !== "palestine") body.setAttribute("data-theme", "palestine");
         if(!body.classList.contains(cls)) body.classList.add(cls);
-      });
-      mo.observe(body, { attributes:true, attributeFilter:["data-theme","class"] });
+      }).observe(body, { attributes:true, attributeFilter:["data-theme","class"] });
     }
     return true;
   }
 
-  function boot(fr, n, host){
+  function boot(fr, n){
     var tries = 0;
     var timer = setInterval(function(){
       tries++;
@@ -188,45 +174,14 @@
       try{ ok = paint(fr, n); }catch(e){ ok = false; }
       if(ok){
         clearInterval(timer);
-        goReader(fr);
+        try{
+          var b = fr.contentDocument.querySelector('.nav-btn[data-view="Reader"]');
+          if(b && !b.classList.contains("active")) b.click();
+        }catch(e){}
         setTimeout(function(){ try{ paint(fr, n); }catch(e){} }, 400);
       }
-      if(tries > 25){
-        clearInterval(timer);
-        if(!ok && host){
-          var msg = document.createElement("div");
-          msg.className = "fail";
-          msg.innerHTML = "المعاينة مش قادرة توصل للتطبيق.<br>افتح الصفحة من سيرفر المعاينة:<br><code>npm run dev</code>";
-          host.appendChild(msg);
-        }
-      }
+      if(tries > 25) clearInterval(timer);
     }, 120);
-  }
-
-  function goReader(fr){
-    try{
-      var d = fr.contentDocument;
-      if(!d) return;
-      var btn = d.querySelector('.nav-btn[data-view="Reader"]');
-      if(btn && !btn.classList.contains("active")) btn.click();
-    }catch(e){}
-  }
-  function goList(fr){
-    try{
-      var d = fr.contentDocument;
-      if(!d) return;
-      var btn = d.querySelector('.nav-btn[data-view="List"]');
-      if(btn) btn.click();
-    }catch(e){}
-  }
-
-  function mkFrame(n, phoneRef){
-    var fr = document.createElement("iframe");
-    fr.title = "معاينة الشكل " + n;
-    fr.loading = "lazy";
-    fr.src = "/";
-    fr.addEventListener("load", function(){ boot(fr, n, phoneRef); });
-    return fr;
   }
 
   VARIANTS.forEach(function(v){
@@ -240,8 +195,11 @@
 
     var phone = document.createElement("div");
     phone.className = "phone";
-    var fr = mkFrame(v.n, phone);
-    phone.appendChild(fr);
+    var img = document.createElement("img");
+    img.src = "/tools/shots/" + v.img + ".png";
+    img.alt = "شكل " + v.t;
+    img.loading = "lazy";
+    phone.appendChild(img);
 
     var foot = document.createElement("div");
     foot.className = "vfoot";
@@ -258,45 +216,51 @@
       toast("اتسجّل اختيارك: " + v.t);
     });
 
-    var bRead = document.createElement("button");
-    bRead.className = "btn";
-    bRead.textContent = "شاشة القراءة";
-    bRead.addEventListener("click", function(){
-      goReader(fr);
-      setTimeout(function(){ paint(fr, v.n); }, 120);
+    var bLive = document.createElement("button");
+    bLive.className = "btn";
+    bLive.textContent = "معاينة حيّة";
+    bLive.addEventListener("click", function(){
+      var fr = phone.querySelector("iframe");
+      if(fr){
+        fr.remove(); img.style.display = "block";
+        bLive.textContent = "معاينة حيّة";
+        return;
+      }
+      img.style.display = "none";
+      var frame = document.createElement("iframe");
+      frame.title = "معاينة حيّة — " + v.t;
+      frame.src = "/";
+      frame.addEventListener("load", function(){ boot(frame, v.n); });
+      phone.appendChild(frame);
+      bLive.textContent = "إيقاف المعاينة";
     });
-
-    var bList = document.createElement("button");
-    bList.className = "btn";
-    bList.textContent = "القائمة";
-    bList.addEventListener("click", function(){ goList(fr); });
 
     var bFull = document.createElement("button");
     bFull.className = "btn";
     bFull.textContent = "تكبير";
     bFull.addEventListener("click", function(){
       var wrap = document.getElementById("fsWrap");
-      var big = document.getElementById("fsFrame");
+      var big = document.getElementById("fsImg");
+      big.src = "/tools/shots/" + v.img + ".png";
       wrap.classList.add("on");
-      big.onload = function(){ boot(big, v.n, null); };
-      big.src = "/";
-      document.getElementById("fsClose").onclick = function(){
-        wrap.classList.remove("on");
-        big.src = "about:blank";
-      };
     });
 
     foot.appendChild(bPick);
-    foot.appendChild(bRead);
-    foot.appendChild(bList);
+    foot.appendChild(bLive);
     foot.appendChild(bFull);
 
     card.appendChild(head);
     card.appendChild(phone);
     card.appendChild(foot);
-    frame.appendChild(card);
+    grid.appendChild(card);
   });
 
+  document.getElementById("fsClose").addEventListener("click", function(){
+    document.getElementById("fsWrap").classList.remove("on");
+  });
+  document.getElementById("fsWrap").addEventListener("click", function(e){
+    if(e.target.id === "fsWrap") this.classList.remove("on");
+  });
   document.getElementById("resetPick").addEventListener("click", function(e){
     e.preventDefault();
     localStorage.removeItem("ps_variant");
@@ -304,15 +268,8 @@
     document.querySelectorAll(".vcard").forEach(function(c){ c.classList.remove("picked"); });
     toast("اتمسح الاختيار");
   });
-
   document.addEventListener("keydown", function(e){
-    if(e.key === "Escape"){
-      var wrap = document.getElementById("fsWrap");
-      if(wrap.classList.contains("on")){
-        wrap.classList.remove("on");
-        document.getElementById("fsFrame").src = "about:blank";
-      }
-    }
+    if(e.key === "Escape") document.getElementById("fsWrap").classList.remove("on");
   });
 })();
 </script>

@@ -65,6 +65,7 @@ adhkari-desktop/       نسخة الكمبيوتر (Electron + electron-builder)
 tools/                 سكربتات مشتركة: مزامنة الواجهة · سيرفر تطوير · ضبط نسخة أندرويد
   palestine-variants.html   معاينة أشكال ثيم فلسطين: ٦ أشكال، كل واحدة = التطبيق الحقيقي + CSS
   ps-variants.css           أشكال الثيم الستة (CSS خالص، بيتحمّل في المعاينة بس)
+  shots/                    صور الأشكال الستة + لوحة مجمّعة (بتولّدها tools/render-variants.py)
 tests/                 فحوصات Playwright لكل الشاشات والستايلات (test*.js)
 صور/                   لقطات من النسخ النهائية
 package.json           أوامر المشروع: dev · test · start · build:apk · package:win
@@ -87,7 +88,8 @@ npm test             # كل الفحوصات (Playwright) — بيرجّع كو�
 | الرابط | المحتوى |
 |---|---|
 | `/` | التطبيق نفسه (نفس ملف الـ APK) |
-| `/tools/palestine-variants.html` | ٦ أشكال لثيم فلسطين — كل معاينة هي التطبيق نفسه شغّال جوّه iframe + `ps-variants.css` |
+| `/tools/palestine-variants.html` | ٦ أشكال لثيم فلسطين: صورة لكل شكل + زر «معاينة حيّة» (التطبيق نفسه في iframe + `ps-variants.css`) |
+| `/tools/shots/all.png` | كل الأشكال الستة في لوحة واحدة (`صور/ثيم-فلسطين-٦-أشكال.png`) |
 
 ### الأندرويد
 ```bash

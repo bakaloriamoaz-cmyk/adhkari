@@ -39,3 +39,4 @@ test-results/
 playwright-report/
 .playwright/
 coverage/
+.shots/
