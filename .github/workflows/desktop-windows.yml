@@ -107,6 +107,7 @@ jobs:
           PORTABLE=$(ls dist/*portable.exe 2>/dev/null | head -1)
           echo "unpacked=$UNPACKED"
           echo "portable=$PORTABLE"
+          echo "OUT=$OUT"
 
           ADHKARI_SMOKE_OUT="$OUT/smoke-unpacked.txt" run_timeout 60 "$UNPACKED" --smoke-test > app-out-unpacked.txt 2>&1
           C1=$?
@@ -130,6 +131,11 @@ jobs:
                 ls -l smoke-*.txt 2>/dev/null || echo "(مفيش ملفات smoke اتكتبت)"
                 cat smoke-unpacked.txt 2>/dev/null || true
                 cat smoke-portable.txt 2>/dev/null || true
+                echo '```'
+                echo "### مخرجات البرنامج (stdout/stderr)"
+                echo '```'
+                echo "- unpacked ----"; tail -c 1200 app-out-unpacked.txt 2>/dev/null || echo "(فاضي)"
+                echo "- portable ----"; tail -c 1200 app-out-portable.txt 2>/dev/null || echo "(فاضي)"
                 echo '```'
                 echo "### آخر سطور لوج البرنامج"
                 echo '```'

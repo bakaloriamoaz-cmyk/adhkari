@@ -297,13 +297,24 @@ async function probePage() {
     setTimeout(finish, 15000);
   });
   await new Promise((r) => setTimeout(r, 1200));
-  try { return await win.webContents.executeJavaScript(PAGE_PROBE); }
-  catch (e) { log("probe failed:", e && e.message); return { error: String(e && e.message) }; }
+  try {
+    /* لو الـrenderer علّق لأي سبب، ما نستناش للأبد */
+    return await Promise.race([
+      win.webContents.executeJavaScript(PAGE_PROBE),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("probe timeout")), 8000))
+    ]);
+  } catch (e) {
+    log("probe failed:", e && e.message);
+    return { error: String(e && e.message) };
+  }
 }
 
 async function runSmoke() {
   log("smoke test start");
+  /* ساعة أمان: مهما حصل، لازم نرجّع نتيجة ونقفل — عشان الـCI ما يعلّقش */
+  const watchdog = setTimeout(() => { log("smoke watchdog"); smokeResult(false, "watchdog"); }, 40000);
   const info = await probePage();
+  clearTimeout(watchdog);
   const ok = !!(info && !info.error && info.bodyLen > 40);
   log("smoke info:", JSON.stringify(info));
   smokeResult(ok, JSON.stringify(info));
