@@ -52,6 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write        # مطلوب لرفع الأصل على Releases عند وسم v*
+      pull-requests: write   # عشان نكتب سبب فشل البناء كتعليق على الـPR
     defaults:
       run:
         working-directory: adhkar-app
@@ -123,30 +124,73 @@ jobs:
           mkdir -p "$RES/values"
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B3D2E</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
 
-      - name: ضبط النسخة والتوقيع
-        working-directory: .
-        run: node tools/patch-android.js
-
       - name: فك تشفير مفتاح التوقيع (لو موجود)
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: |
           mkdir -p "$(dirname "$ANDROID_KEYSTORE_PATH")"
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
           ls -l "$ANDROID_KEYSTORE_PATH"
+
+      - name: التأكد إن مفتاح التوقيع والباسوردات سليمة
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        run: |
+          set -e
+          if [ ! -s "$ANDROID_KEYSTORE_PATH" ]; then
+            echo "::error::ملف المفتاح فاضي — اتأكد إن سر ANDROID_KEYSTORE_BASE64 كامل"
+            exit 1
+          fi
+          # -storepass:env أأمن من تمرير الباسورد كوسيط (مبيظهرش في اللوج)
+          if ! keytool -list -keystore "$ANDROID_KEYSTORE_PATH" \
+                 -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::فشل فتح المفتاح — إما ANDROID_KEYSTORE_PASSWORD أو ANDROID_KEY_ALIAS ($ANDROID_KEY_ALIAS) غلط"
+            exit 1
+          fi
+          if ! keytool -certreq -alias "$ANDROID_KEY_ALIAS" -keystore "$ANDROID_KEYSTORE_PATH" \
+                 -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD >/dev/null 2>&1; then
+            echo "::error::ANDROID_KEY_PASSWORD غلط (باسورد المفتاح نفسه)"
+            exit 1
+          fi
+          keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" \
+            | grep -iE "Alias name|Valid|SHA256:" | head -4 | while IFS= read -r l; do echo "::notice::$l"; done
+          echo "::notice::المفتاح والباسوردات سليمة ✅"
+
+      - name: ضبط النسخة والتوقيع
+        working-directory: .
+        run: node tools/patch-android.js
 
       - name: بناء APK (release لو فيه مفتاح، وإلا debug)
         working-directory: adhkar-app/android
         run: |
+          set -o pipefail
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_PATH" ] && [ -f "$ANDROID_KEYSTORE_PATH" ]; then
-            ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m"
+            ./gradlew assembleRelease --no-daemon --stacktrace "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m" 2>&1 | tee /tmp/gradle.log
             cp app/build/outputs/apk/release/app-release.apk /tmp/Adhkari.apk
           else
-            echo "::warning::مفيش مفتاح توقيع release — البناء debug (مناسب للتجربة فقط، مش للنشر)"
-            ./gradlew assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m"
+            echo "::warning::مفيش مفتاح توقيع release — البناء debug (منتج للتجربة فقط، مش للنشر)"
+            ./gradlew assembleDebug --no-daemon --stacktrace "-Dorg.gradle.jvmargs=-Xmx1500m -XX:MaxMetaspaceSize=512m" 2>&1 | tee /tmp/gradle.log
             cp app/build/outputs/apk/debug/app-debug.apk /tmp/Adhkari.apk
           fi
           ls -lh /tmp/Adhkari.apk
+
+      - name: طباعة سبب فشل البناء (لو فشل)
+        if: failure()
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo ":::::: آخر أسطر gradle ::::::"
+          tail -c 4000 /tmp/gradle.log 2>/dev/null || echo "(مفيش لوج)"
+          if [ -n "${{ github.event.pull_request.number }}" ]; then
+            {
+              echo "### فشل بناء الـAPK 🔴"
+              echo '```'
+              tail -c 2500 /tmp/gradle.log 2>/dev/null || echo "(مفيش لوج)"
+              echo '```'
+            } > /tmp/comment.md
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/comment.md || true
+          fi
 
       - name: تسمية الملف بالنسخة
         working-directory: .      # الـjob افتراضيًا جوّه adhkar-app
@@ -158,6 +202,8 @@ jobs:
       - name: التحقق من توقيع الـAPK (release ولا debug)
         if: always()
         working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
@@ -174,6 +220,21 @@ jobs:
               echo "::notice::الـAPK موقّع بـ release key ✅"
             fi
             echo "$OUT" | grep -iE "certificate DN|SHA-256" | head -3 | while IFS= read -r l; do echo "::notice::$l"; done
+            # نلخّص التوقيع في تعليق على الـPR عشان يبان لصاحب المستودع بوضوح
+            PRN="${{ github.event.pull_request.number }}"
+            if [ -n "$PRN" ]; then
+              {
+                if echo "$OUT" | grep -qi "CN=Android Debug"; then
+                  echo "### توقيع الـAPK: debug ⚠️"
+                else
+                  echo "### توقيع الـAPK: release key ✅"
+                fi
+                echo '```'
+                echo "$OUT" | grep -iE "Signer|certificate DN|SHA-256|verified" | head -6
+                echo '```'
+              } > /tmp/sig.md
+              gh pr comment "$PRN" --body-file /tmp/sig.md || true
+            fi
           else
             echo "::warning::مش لاقي apksigner أو الـAPK للتحقق"
           fi

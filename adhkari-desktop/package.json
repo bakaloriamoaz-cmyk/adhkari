@@ -1,6 +1,6 @@
 {
   "name": "adhkari-desktop",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "description": "أذكاري — نسخة الكمبيوتر (Electron) لويندوز 10/11",
   "license": "MIT",
