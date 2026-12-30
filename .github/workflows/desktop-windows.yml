@@ -26,6 +26,7 @@ jobs:
       cancel-in-progress: true
     permissions:
       contents: write
+      pull-requests: write   # تعليق نتيجة فحص التشغيل على الـPR
     strategy:
       fail-fast: false
       matrix:
