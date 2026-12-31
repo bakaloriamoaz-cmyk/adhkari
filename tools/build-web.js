@@ -19,6 +19,41 @@ const ROOT = path.join(__dirname, "..");
 const WWW = path.join(ROOT, "adhkar-app", "www");
 const OUT_DIR = path.join(ROOT, "dist-web");
 
+const LAUNCHER_VBS = String.raw`' أذكاري — يفتح التطبيق في نافذة مستقلة (بدون شريط عناوين ولا تثبيت)
+Option Explicit
+Dim fso, sh, base, url, cands, i, exe, cmd
+
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set sh  = CreateObject("WScript.Shell")
+
+base = fso.GetParentFolderName(WScript.ScriptFullName)
+url  = "file:///" & Replace(base & "\index.html", "\", "/")
+
+cands = Array( _
+  sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Microsoft\Edge\Application\msedge.exe", _
+  sh.ExpandEnvironmentStrings("%ProgramFiles%")      & "\Microsoft\Edge\Application\msedge.exe", _
+  sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Google\Chrome\Application\chrome.exe", _
+  sh.ExpandEnvironmentStrings("%ProgramFiles%")      & "\Google\Chrome\Application\chrome.exe", _
+  sh.ExpandEnvironmentStrings("%LOCALAPPDATA%")      & "\Google\Chrome\Application\chrome.exe" _
+)
+
+exe = ""
+For i = 0 To UBound(cands)
+  If fso.FileExists(cands(i)) Then
+    exe = cands(i)
+    Exit For
+  End If
+Next
+
+If exe = "" Then
+  ' مفيش Edge ولا Chrome — نفتح بالمتصفح الافتراضي
+  sh.Run """" & base & "\index.html""", 1, False
+Else
+  cmd = """" & exe & """ --app=""" & url & """ --window-size=470,950"
+  sh.Run cmd, 1, False
+End If
+`;
+
 const README = `أذكاري — نسخة المتصفح
 ======================
 
@@ -27,6 +62,12 @@ const README = `أذكاري — نسخة المتصفح
 ٣) عشان تبقى زي أيقونة تطبيق: من قائمة المتصفح اختار «تثبيت» أو «إضافة إلى الشاشة الرئيسية».
 
 مفيش إنترنت مطلوب، وكل بياناتك محفوظة في المتصفح على جهازك.
+
+طريقة ٢ (زي تطبيق بنافذة خاصة وبدون شريط عناوين):
+  دوس دبل كليك على «تشغيل أذكاري.vbs».
+  بيفتح التطبيق في نافذة مستقلة باستخدام Microsoft Edge أو Chrome الموجود على جهازك.
+  لو عايز أيقونة على سطح المكتب: كليك يمين على الملف → إرسال إلى → سطح المكتب (اختصار).
+
 لو المتصفح مسح البيانات (مسح بيانات التصفح)، ارجعها من ملف النسخ الاحتياطي جوه التطبيق.
 
 ملاحظة: دي أخف نسخة — مناسبة للأجهزة القديمة أو اللي ذاكرتها ٢ جيجا أو أقل.
@@ -93,6 +134,8 @@ function main() {
   rmrf(STAGE);
   copyDir(WWW, STAGE);
   fs.writeFileSync(path.join(STAGE, "اقرأني.txt"), README, "utf8");
+  /* مشغّل بيفتح التطبيق في نافذة مستقلة (بدون exe — مفيد للأجهزة الضعيفة) */
+  fs.writeFileSync(path.join(STAGE, "تشغيل أذكاري.vbs"), "\ufeff" + LAUNCHER_VBS, "utf8");
 
   /* فحص: كل مسار نسبي في index.html لازم يكون موجود فعلًا */
   const html = fs.readFileSync(indexPath, "utf8");

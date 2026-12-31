@@ -1679,6 +1679,71 @@ function storageWrite(key, str){
   }
 }
 
+/* ===== صور الخلفيات بتتخزن في IndexedDB =====
+   localStorage مساحته ~٥ ميجا وبيرفض الصور الكبيرة (وساعات بيفشل بصمت، فالصورة
+   تختفي بعد إعادة التشغيل). IndexedDB مساحته أكبر بكتير وبيحفظ أي حجم معقول.
+   الإعدادات نفسها بتفضل في localStorage، وبتشاور على الصورة بمفتاح فقط. */
+const IDB_NAME = "adhkari_media", IDB_STORE = "blobs";
+let _idbPromise = null;
+function mediaDB(){
+  if(_idbPromise) return _idbPromise;
+  _idbPromise = new Promise((res, rej)=>{
+    try{
+      if(typeof indexedDB === "undefined"){ rej(new Error("no-idb")); return; }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = ()=>{ const db = req.result; if(!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE); };
+      req.onsuccess = ()=>res(req.result);
+      req.onerror = ()=>rej(req.error || new Error("idb-open"));
+    }catch(e){ rej(e); }
+  });
+  return _idbPromise;
+}
+function mediaPut(key, val){
+  return mediaDB().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).put(val, key);
+    tx.oncomplete = ()=>res(true);
+    tx.onerror = ()=>rej(tx.error || new Error("idb-put"));
+  })).catch(e=>{ console.warn("mediaPut:", e && e.message); return false; });
+}
+function mediaGet(key){
+  return mediaDB().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction(IDB_STORE, "readonly");
+    const rq = tx.objectStore(IDB_STORE).get(key);
+    rq.onsuccess = ()=>res(rq.result || null);
+    rq.onerror = ()=>rej(rq.error || new Error("idb-get"));
+  })).catch(e=>{ console.warn("mediaGet:", e && e.message); return null; });
+}
+/* نسخة الإعدادات اللي بتتحفظ: بتحوّل أي صورة data: لمفتاح في IndexedDB */
+function settingsForStorage(){
+  let copy;
+  try{ copy = JSON.parse(JSON.stringify(settings)); }catch(e){ return settings; }
+  ["mainBg","cardBg"].forEach(k=>{
+    const bg = copy[k];
+    if(bg && bg.type === "image" && typeof bg.value === "string" && bg.value.indexOf("data:image/") === 0){
+      const key = "bg_" + k;
+      mediaPut(key, bg.value);                     /* غير متزامن — مش بنستنى */
+      copy[k] = {type:"image", idb:key, value:""}; /* الإعدادات تفضل صغيرة */
+    }
+  });
+  return copy;
+}
+/* بعد الإقلاع: نجيب الصور من IndexedDB ونطبّقها */
+async function hydrateBgs(){
+  const jobs = [];
+  ["mainBg","cardBg"].forEach(k=>{
+    const bg = settings[k];
+    if(bg && bg.type === "image" && bg.idb && !bg.value){
+      jobs.push(mediaGet(bg.idb).then(v=>{
+        if(typeof v === "string" && v.indexOf("data:image/") === 0){
+          settings[k] = {type:"image", idb:bg.idb, value:v};
+        }
+      }));
+    }
+  });
+  if(jobs.length){ await Promise.all(jobs); applySettings(); }
+}
+
 /* تنقية أي ذكر جاي من التخزين أو من ملف نسخة احتياطية */
 const ADHKAR_TEXT_MAX = 20000, ADHKAR_COUNT_MAX = 100000, ADHKAR_CAT_MAX = 80;
 function sanitizeDhikr(d, idFallback){
@@ -1763,6 +1828,12 @@ function sanitizeBg(bg, fallback){
   const type = bg.type;
   if(["gradient","color","image","auto","none"].indexOf(type) === -1) return fallback;
   if(type === "auto" || type === "none") return {type, value:""};
+  if(type === "image"){
+    if(isSafeBgValue("image", bg.value)) return {type:"image", value:String(bg.value)};
+    /* صورة محفوظة في IndexedDB — القيمة بتتحمّل بعد الإقلاع */
+    if(typeof bg.idb === "string" && /^[a-zA-Z0-9_]{1,40}$/.test(bg.idb)) return {type:"image", idb:bg.idb, value:""};
+    return fallback;
+  }
   return isSafeBgValue(type, bg.value) ? {type, value:String(bg.value)} : fallback;
 }
 const FONT_IDS = ["system","naskh","amiri","kufi","ruqaa","cairo","nastaliq"];
@@ -1870,7 +1941,7 @@ function scheduleSave(){
 function save(){
   let ok = true;
   if(!storageWrite(LS_ADHKAR, JSON.stringify(adhkar))) ok = false;
-  if(!storageWrite(LS_SETTINGS, JSON.stringify(settings))) ok = false;
+  if(!storageWrite(LS_SETTINGS, JSON.stringify(settingsForStorage()))) ok = false;
   if(!storageWrite(LS_GROUPS, JSON.stringify(groups))) ok = false;
   return ok;
 }
@@ -2958,7 +3029,8 @@ function applyBg(el, bg, imgClass){
   if(!el) return;
   el.classList.remove(imgClass);
   el.style.background = "";
-  if(bg && bg.type === "image"){ el.style.backgroundImage = `url(${bg.value})`; el.classList.add(imgClass); }
+  if(bg && bg.type === "image" && bg.value){ el.style.backgroundImage = `url(${bg.value})`; el.classList.add(imgClass); }
+  else if(bg && bg.type === "image"){ /* الصورة لسه بتتحمّل من IndexedDB */ }
   else if(bg && bg.type !== "none" && bg.type !== "auto"){ el.style.background = bg.value; }  /* auto = يتبع لون الستايل */
   /* مهم: بدون كدا التدرجات بتتكرر (repeat) وبتتقطع بشكل غريب */
   el.style.backgroundRepeat = "no-repeat";
@@ -3130,27 +3202,60 @@ on("mainBgNone", "click", ()=>{ settings.mainBg = {type:"none", value:""}; save(
 on("cardBgNone", "click", ()=>{ settings.cardBg = {type:"none", value:""}; save(); applySettings(); });
 on("cardBgAuto", "click", ()=>{ settings.cardBg = {type:"auto", value:""}; save(); applySettings(); });
 
+/* تخزين الصور: مساحة localStorage محدودة (~٥ ميجا)، فبنصغّر الصورة تدريجيًا
+   لحد ما تبقى مناسبة. قبل كده كانت بتتحفظ بمقاس كبير وساعات الحفظ كان بيفشل
+   بصمت — فالصورة تختفي بعد ما تقفل التطبيق وترجع للخلفية الافتراضية. */
+const IMG_MAX_LEN = 700000;         /* ~٥٠٠ كيلو بايت خام */
+function encodeImage(img){
+  const steps = [{max:1280, q:.82}, {max:1000, q:.75}, {max:820, q:.68}, {max:640, q:.6}];
+  const enc = (st)=>{
+    let w = img.width, h = img.height;
+    const sc = Math.min(1, st.max / Math.max(w, h));
+    w = Math.round(w * sc); h = Math.round(h * sc);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage(img, 0, 0, w, h);
+    return c.toDataURL("image/jpeg", st.q);
+  };
+  let url = enc(steps[0]);
+  for(let i = 1; i < steps.length && url.length > IMG_MAX_LEN; i++) url = enc(steps[i]);
+  return url;
+}
 function handleImage(file, cb){
   if(!file) return;
   const reader = new FileReader();
   reader.onload = ()=>{
     const img = new Image();
-    img.onload = ()=>{
-      const max = 1200;
-      let w = img.width, h = img.height;
-      const scale = Math.min(1, max / Math.max(w,h));
-      w = Math.round(w*scale); h = Math.round(h*scale);
-      const canvas = document.createElement("canvas");
-      canvas.width = w; canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      cb(canvas.toDataURL("image/jpeg", 0.82));
-    };
+    img.onload = ()=>{ try{ cb(encodeImage(img)); }catch(e){ console.warn("image", e); } };
+    img.onerror = ()=>{ try{ showSnack("مقدرناش نقرا الصورة — جرّب صورة تانية.", 6000); }catch(e){} };
     img.src = reader.result;
   };
+  reader.onerror = ()=>{ try{ showSnack("مقدرناش نقرا الملف.", 6000); }catch(e){} };
   reader.readAsDataURL(file);
 }
-on("mainBgFile", "change", e=>handleImage(e.target.files[0], url=>{ settings.mainBg = {type:"image", value:url}; save(); applySettings(); }));
-on("cardBgFile", "change", e=>handleImage(e.target.files[0], url=>{ settings.cardBg = {type:"image", value:url}; save(); applySettings(); }));
+/* بنحفظ ونقرا القيمة تاني للتأكد إنها اتخزنت فعلًا؛ لو التخزين رفض (مساحة)
+   بنرجّع الخلفية القديمة ونقول للمستخدم بصراحة بدل ما الخلفية تختفي بعدين. */
+async function setImageBg(key, url){
+  const prev = settings[key];
+  settings[key] = {type:"image", value:url};
+  applySettings();                     /* نعرضها فورًا */
+  const okSave = save();               /* الإعدادات (صغيرة) + الصورة في IndexedDB */
+  const idbKey = "bg_" + key;
+  const inIdb = await mediaGet(idbKey);
+  const idbOk = (inIdb === url);
+  if(!okSave && !idbOk){
+    settings[key] = prev;
+    applySettings();
+    try{ showSnack("مساحة التخزين اتملّت — مقدرناش نحفظ الصورة. جرّب صورة أصغر.", 6500); }catch(e){}
+    return false;
+  }
+  /* لو الصورة نفسها اتخزنت في IndexedDB، الإعدادات في localStorage مش محتاجة الحجم الكبير */
+  if(idbOk && !okSave) save();
+  applySettings();
+  return true;
+}
+on("mainBgFile", "change", e=>handleImage(e.target.files[0], url=>setImageBg("mainBg", url)));
+on("cardBgFile", "change", e=>handleImage(e.target.files[0], url=>setImageBg("cardBg", url)));
 
 on("fontRange", "input", e=>{ settings.fontScale = parseFloat(e.target.value); save(); applySettings(); });
 on("optAuto", "change", e=>{
@@ -3537,6 +3642,9 @@ try{
 [syncGroupsFromAdhkar, computeView, applySettings, applyTextColor, renderThemes, renderFonts, renderGroups, renderList, render].forEach(fn=>{
   try{ fn(); }catch(e){ console.error("boot:", e); }
 });
+/* صور الخلفيات المحفوظة في IndexedDB بتتحمّل في الخلفية وبعدها تتطبق */
+hydrateBgs();
+
 /* استعادة وضع ملء الشاشة إن كان مفعّلًا */
 try{ if(settings.fullscreen) document.body.classList.add("fs-mode"); }catch(e){}
 

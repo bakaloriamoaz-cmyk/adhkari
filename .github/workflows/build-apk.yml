@@ -56,10 +56,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          LINES=$(grep -E "عدد ملّي|استجابة العدّاد|الحركة:|الذاكرة:" /tmp/tests.log | head -8)
+          LINES=$(grep -E "عدد ملّي|استجابة العدّاد|الحركة:|الذاكرة:|^BG:" /tmp/tests.log | head -16)
           [ -z "$LINES" ] && exit 0
           {
-            echo "### أرقام الأداء (بمعالج أبطأ ٤× · نواتين · ذاكرة معلنة ١ جيجا)"
+            echo "### أرقام الأداء + ثبات الخلفية"
             echo '```'
             echo "$LINES"
             echo '```'
