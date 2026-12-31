@@ -9,9 +9,11 @@ const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : '
 /* بنستنى لحد ما الصورة تتحمّل من IndexedDB بعد إعادة التشغيل */
 async function waitImage(p, key, ms = 6000) {
   try {
+    /* ملاحظة: settings معرّف بـlet في نطاق السكربت مش على window */
     await p.waitForFunction(
-      (k) => window.settings && settings[k] && settings[k].type === 'image' && String(settings[k].value || '').indexOf('data:image') === 0,
-      key, { timeout: ms }
+      (k) => typeof settings !== 'undefined' && settings[k] && settings[k].type === 'image'
+        && String(settings[k].value || '').indexOf('data:image') === 0,
+      key, { timeout: ms, polling: 100 }
     );
     return true;
   } catch (e) { return false; }
