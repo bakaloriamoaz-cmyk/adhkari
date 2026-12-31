@@ -237,6 +237,89 @@ ipcMain.handle("media:del", (e, key) => {
   try { fs.unlinkSync(path.join(mediaDir(), safeName(key))); return true; } catch (err) { return false; }
 });
 
+/* ---- سحب الحالة من الواجهة وحفظها (مش معتمدين على أي جسر في preload) ----
+   الطريقة: main بيسأل الصفحة نفسها عن مفاتيح التخزين والصور ويحفظها بنفسه.
+   كده الحفظ شغال حتى لو الـpreload/contextBridge اتعطّل لأي سبب. */
+const DUMP_JS = `(async () => {
+  const keys = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf("adhkari_") === 0) keys[k] = localStorage.getItem(k);
+    }
+  } catch (e) {}
+  const media = {};
+  try {
+    if (typeof mediaGet === "function") {
+      const names = ["bg_mainBg", "bg_cardBg"];
+      for (let i = 0; i < names.length; i++) {
+        const v = await mediaGet(names[i]);
+        if (typeof v === "string" && v) media[names[i]] = v;
+      }
+    }
+  } catch (e) {}
+  return { keys: keys, media: media, bridge: (typeof window.adhkariDisk) };
+})()`;
+
+let pullBusy = false;
+async function pullStore(why) {
+  if (!win || win.isDestroyed() || !win.webContents || pullBusy) return false;
+  pullBusy = true;
+  try {
+    const snap = await win.webContents.executeJavaScript(DUMP_JS);
+    if (!snap || !snap.keys) return false;
+    /* حماية: مانكتبش لقطة فاضية/ناقصة فوق نسخة كاملة (مثلاً وقت تحميل الصفحة) */
+    if (Object.keys(snap.keys).length < 2) { log("store: pull ignored (empty)", why); return false; }
+    writeStore(snap.keys);
+    const media = snap.media || {};
+    const names = Object.keys(media);
+    if (names.length) {
+      try { fs.mkdirSync(mediaDir(), { recursive: true }); } catch (e) {}
+      names.forEach((k) => {
+        try {
+          const f = path.join(mediaDir(), safeName(k));
+          fs.writeFileSync(f + ".tmp", media[k], "utf8");
+          fs.renameSync(f + ".tmp", f);
+        } catch (e) { log("media: pull write failed", k, e && e.message); }
+      });
+    }
+    log("store: pulled (" + why + ")", Object.keys(snap.keys).length, "keys ·", names.length, "media · bridge:", snap.bridge);
+    return true;
+  } catch (e) {
+    log("store: pull failed (" + why + ")", e && e.message);
+    return false;
+  } finally {
+    pullBusy = false;
+  }
+}
+
+/* رجوع الصور من القرص لـIndexedDB (لو اتكتبت في ملفات media) */
+async function restoreMediaFromDisk() {
+  try {
+    const dir = mediaDir();
+    if (!fs.existsSync(dir)) return;
+    const items = {};
+    fs.readdirSync(dir).forEach((f) => {
+      if (!/\.txt$/.test(f)) return;
+      try { items[f.replace(/\.txt$/, "")] = fs.readFileSync(path.join(dir, f), "utf8"); } catch (e) {}
+    });
+    if (!Object.keys(items).length) return;
+    const n = await win.webContents.executeJavaScript(`(async () => {
+      const items = ${JSON.stringify(items)};
+      if (typeof mediaPut !== "function" || typeof mediaGet !== "function") return 0;
+      let n = 0;
+      for (const k in items) {
+        let cur = null;
+        try { cur = await mediaGet(k); } catch (e) {}
+        if (!cur) { try { await mediaPut(k, items[k]); n++; } catch (e) {} }
+      }
+      if (n && typeof hydrateBgs === "function") { try { await hydrateBgs(); } catch (e) {} }
+      return n;
+    })()`);
+    log("media: restored from disk", n);
+  } catch (e) { log("media: restore failed", e && e.message); }
+}
+
 /* ------------------------- النافذة ------------------------- */
 function createWindow() {
   const winIcon = path.join(__dirname, "..", "icon.ico");
@@ -265,11 +348,21 @@ function createWindow() {
 
   win.once("ready-to-show", () => { if (win) win.show(); });
 
-  /* قبل ما النافذة تتقفل: نطلب من الواجهة تحفظ فورًا، ونسحب بيانات التخزين للقرص */
-  win.on("close", () => {
-    try { win.webContents.send("app:flush"); } catch (e) {}
-    try { if (session && session.defaultSession && session.defaultSession.flushStorageData) session.defaultSession.flushStorageData(); } catch (e) {}
+  /* قبل ما النافذة تتقفل: حفظ مضمون على القرص قبل الخروج بضعة أجزاء من الثانية */
+  win.on("close", (e) => {
+    if (win.__quitting) return;
+    e.preventDefault();
+    win.__quitting = true;
+    try { win.webContents.send("app:flush"); } catch (err) {}
+    Promise.race([pullStore("close"), new Promise((r) => setTimeout(r, 2000))]).then(() => {
+      try { if (session && session.defaultSession && session.defaultSession.flushStorageData) session.defaultSession.flushStorageData(); } catch (err) {}
+      try { win.destroy(); } catch (err) {}
+    });
   });
+
+  /* حفظ دوري: لو العملية اتقتلت فجأة، أقصى حاجة تضيع = آخر 20 ثانية */
+  const autoSave = setInterval(() => { if (win && !win.isDestroyed() && !win.__quitting) pullStore("auto"); }, 20000);
+  win.on("closed", () => { clearInterval(autoSave); });
 
   /* كل رابط خارجي يفتح في المتصفح مش جوه التطبيق */
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -307,6 +400,7 @@ async function loadApp() {
   try {
     await win.loadURL(target);
     log("loaded ok:", target, "attempt", loadAttempts);
+    setTimeout(() => { restoreMediaFromDisk(); }, 1200);
     return true;
   } catch (e) {
     log("loadURL failed:", target, e && (e.code || e.message));
@@ -397,7 +491,9 @@ async function smokePersistence() {
       save();
       return true;
     })()`);
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 400));
+    const bridgeInfo = await win.webContents.executeJavaScript("(typeof window.adhkariDisk)");
+    await pullStore("smoke");                      /* الحفظ الفعلي على القرص */
     const snap = readStoreFile();
     const onDisk = !!(snap && snap.keys && String(snap.keys["adhkari_settings_v1"] || "").indexOf(SMOKE_BG) !== -1);
 
@@ -415,8 +511,8 @@ async function smokePersistence() {
       };
     })()`);
     const ok = onDisk && after.fromDisk;
-    log("smoke persist:", JSON.stringify({onDisk, after}));
-    return { ok, detail: {onDisk, after} };
+    log("smoke persist:", JSON.stringify({onDisk, bridge: bridgeInfo, after}));
+    return { ok, detail: {onDisk, bridge: bridgeInfo, after} };
   } catch (e) {
     log("smoke persist failed:", e && e.message);
     return { ok: false, detail: { error: String(e && e.message) } };
