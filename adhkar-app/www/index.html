@@ -1875,8 +1875,20 @@ function sanitizeBg(bg, fallback){
     if(typeof bg.idb === "string" && /^[a-zA-Z0-9_]{1,40}$/.test(bg.idb)) return {type:"image", idb:bg.idb, value:""};
     return fallback;
   }
+  if(type === "color" && !isSafeBgValue("color", bg.value) && isSafeBgValue("gradient", bg.value)){
+    /* إصلاح ذاتي للبيانات القديمة: كانت بتتحفظ كـ«color» وهي تدرّج/صورة CSS */
+    return {type:"gradient", value:String(bg.value)};
+  }
   return isSafeBgValue(type, bg.value) ? {type, value:String(bg.value)} : fallback;
 }
+/* نوع الخلفية من نص CSS: اللون البسيط = color، وأي حاجة فيها gradient/url = gradient.
+   قبل كده كانت كل خلفيات البطاقة بتتحفظ بـ"color" — ودي كانت سبب إن خلفية القبضة/العلم
+   تختفي بعد إعادة التشغيل (التحقق بيرفض النص الطويل ويرجّع «حسب الستايل»). */
+function bgFromCss(css){
+  const v = String(css == null ? "" : css);
+  return {type: /^\s*(#[0-9a-fA-F]{3,8}\s*$|rgba?\(|hsla?\()/i.test(v) ? "color" : "gradient", value: v};
+}
+
 const FONT_IDS = ["system","naskh","amiri","kufi","ruqaa","cairo","nastaliq"];
 function settingDefaults(){
   return {
@@ -1926,6 +1938,10 @@ if(_rawSettings && _rawSettings.cardBg && _rawSettings.cardBg.type === "color" &
   storageWrite(LS_SETTINGS, JSON.stringify(_rawSettings));
 }
 let settings = sanitizeSettings(_rawSettings);
+/* لو التحقق صلّح إعدادات محفوظة (مثلاً نوع خلفية كان مكتوب غلط في نسخة قديمة)
+   بنكتبها صح مرة واحدة بعد الإقلاع — عشان الإصلاح يثبت مش يتكرر كل مرة. */
+let settingsRepairedOnLoad = false;
+try{ settingsRepairedOnLoad = JSON.stringify(_rawSettings || {}) !== JSON.stringify(settings); }catch(e){}
 
 /* حفظ التقدم: آخر ذكر وصلت له وكم أنجزت منه — يبقى حتى بعد الخروج من التطبيق */
 const LS_PROGRESS = "adhkari_progress_v1";
@@ -3327,8 +3343,8 @@ function applySettings(){
     cardPrev.style.background = settings.cardBg.type === "image" ? `url(${settings.cardBg.value})` : (settings.cardBg.type === "none" ? "#888" : (settings.cardBg.type === "auto" ? getComputedStyle(document.body).getPropertyValue("--card-bg") || "#fffdf6" : settings.cardBg.value));
     cardPrev.style.backgroundSize = "cover";
   }
-  buildSwatches("mainBgSwatches", BG_PRESETS, ()=>settings.mainBg.value, v=>{ settings.mainBg = {type:"gradient", value:v}; save(); applySettings(); });
-  buildSwatches("cardBgSwatches", CARD_PRESETS, ()=>settings.cardBg.value, v=>{ settings.cardBg = {type:"color", value:v}; save(); applySettings(); });
+  buildSwatches("mainBgSwatches", BG_PRESETS, ()=>settings.mainBg.value, v=>{ settings.mainBg = bgFromCss(v); save(); applySettings(); });
+  buildSwatches("cardBgSwatches", CARD_PRESETS, ()=>settings.cardBg.value, v=>{ settings.cardBg = bgFromCss(v); save(); applySettings(); });
   try{ accSummary(); }catch(e){}
 }
 
@@ -3712,8 +3728,8 @@ try{
     };
     const migCard = (v)=>{
       if(!v || typeof v !== "string") return null;
-      if(/flag-bg\.jpg/.test(v)){ const q = CARD_PRESETS.find(p=>p.name==="علم فلسطين (صورتك)"); return q ? {type:"color", value:q.css} : null; }
-      if(/fist-bg\.jpg/.test(v) || /fist-card\.jpg/.test(v)){ const q = CARD_PRESETS.find(p=>p.name==="قبضة الحرية (صورتك)"); return q ? {type:"color", value:q.css} : null; }
+      if(/flag-bg\.jpg/.test(v)){ const q = CARD_PRESETS.find(p=>p.name==="علم فلسطين (صورتك)"); return q ? bgFromCss(q.css) : null; }
+      if(/fist-bg\.jpg/.test(v) || /fist-card\.jpg/.test(v)){ const q = CARD_PRESETS.find(p=>p.name==="قبضة الحرية (صورتك)"); return q ? bgFromCss(q.css) : null; }
       return null;
     };
     if(settings.mainBg){ const m = migMain(settings.mainBg.value); if(m){ settings.mainBg = m; save(); } }
@@ -3808,6 +3824,11 @@ try{
 });
 /* صور الخلفيات المحفوظة في IndexedDB بتتحمّل في الخلفية وبعدها تتطبق */
 hydrateBgs();
+
+/* نثبّت الإصلاح اللي حصل وقت الإقلاع (خلفية كانت محفوظة بنوع غلط مثلًا) */
+try{
+  if(settingsRepairedOnLoad) setTimeout(()=>{ try{ save(); }catch(e){} }, 900);
+}catch(e){}
 
 /* استعادة وضع ملء الشاشة إن كان مفعّلًا */
 try{ if(settings.fullscreen) document.body.classList.add("fs-mode"); }catch(e){}
