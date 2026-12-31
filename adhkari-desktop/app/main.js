@@ -486,10 +486,12 @@ async function probePage() {
 const SMOKE_BG = "#123456";
 async function smokePersistence() {
   try {
+    /* بنغيّر إعداد التطبيق نفسه (مش localStorage على طول) عشان save() تحفظه فعلاً */
     await win.webContents.executeJavaScript(`(() => {
-      localStorage.setItem("adhkari_settings_v1", JSON.stringify({mainBg:{type:"color",value:"${SMOKE_BG}"}}));
+      settings.mainBg = {type: "color", value: "${SMOKE_BG}"};
+      applySettings();
       save();
-      return true;
+      return settings.mainBg.value;
     })()`);
     await new Promise((r) => setTimeout(r, 400));
     const bridgeInfo = await win.webContents.executeJavaScript("(typeof window.adhkariDisk)");
@@ -507,10 +509,11 @@ async function smokePersistence() {
       return {
         painted: el ? getComputedStyle(el).backgroundColor : "",
         keys: Object.keys(localStorage).filter(k => k.indexOf("adhkari_") === 0).length,
-        fromDisk: (localStorage.getItem("adhkari_settings_v1") || "").indexOf("${SMOKE_BG}") !== -1
+        fromDisk: (localStorage.getItem("adhkari_settings_v1") || "").indexOf("${SMOKE_BG}") !== -1,
+        bgValue: (typeof settings === "object" && settings.mainBg) ? String(settings.mainBg.value || "") : ""
       };
     })()`);
-    const ok = onDisk && after.fromDisk;
+    const ok = onDisk && after.fromDisk && after.painted === "rgb(18, 52, 86)";
     log("smoke persist:", JSON.stringify({onDisk, bridge: bridgeInfo, after}));
     return { ok, detail: {onDisk, bridge: bridgeInfo, after} };
   } catch (e) {
