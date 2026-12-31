@@ -162,14 +162,22 @@ jobs:
       - name: حزمة ZIP جاهزة للفك (خطة بديلة لو البورتابل مش بيفتح)
         working-directory: adhkari-desktop
         run: |
-          set +e
+          # ملاحظة: اسم مجلد البناء بيختلف حسب المعمارية
+          # (win-unpacked لـx64 · win-ia32-unpacked · win-arm64-unpacked)
+          SRC=$(ls -d dist/win*-unpacked 2>/dev/null | head -1)
+          if [ -z "$SRC" ] || [ ! -d "$SRC" ]; then
+            echo "::error::مش لاقي مجلد البناء (win*-unpacked) — مفيش ZIP هيتعمل"
+            ls -la dist || true
+            exit 1
+          fi
           VER=$(node -p "require('./package.json').version")
           NAME="Adhkari-$VER-${{ matrix.arch }}"
           rm -rf "dist/$NAME" "dist/$NAME-windows.zip"
-          cp -r dist/win-unpacked "dist/$NAME"
+          cp -r "$SRC" "dist/$NAME"
           # PowerShell موجود على كل رنرات ويندوز — أضمن من zip/7z
           powershell -NoProfile -Command "Compress-Archive -Path 'dist/$NAME' -DestinationPath 'dist/$NAME-windows.zip' -CompressionLevel Optimal"
-          ls -lh dist/*.zip || true
+          ls -lh dist/*.zip
+          [ -f "dist/$NAME-windows.zip" ] || { echo "::error::الـZIP مش اتولد"; exit 1; }
 
       - name: رفع الملفات الناتجة
         uses: actions/upload-artifact@v4
@@ -185,25 +193,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # مهام المصفوفة (x64/ia32/arm64) + بناء الأندرويد بيحاولوا ينشروا في نفس
-          # اللحظة على نفس الوسم — فالإنشاء ممكن يتعارض. بنعيد المحاولة بدل ما نفشل.
-          for i in 1 2 3 4 5 6; do
-            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-              if gh release upload "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe adhkari-desktop/dist/*.zip --clobber; then
-                echo "::notice::اترفع على $GITHUB_REF_NAME (محاولة $i)"; exit 0
+          # بنرفع ملف ملف (مش glob واحد) — لو ملف واحد فشل الباقي يكمّل،
+          # وبنعيد المحاولة لأن المهام بتشتغل متزامنة على نفس الـRelease.
+          shopt -s nullglob
+          FILES=(adhkari-desktop/dist/*.exe adhkari-desktop/dist/*.zip)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "::error::مفيش ملفات للرفع في adhkari-desktop/dist"
+            ls -la adhkari-desktop/dist || true
+            exit 1
+          fi
+          echo "الملفات: ${FILES[*]}"
+          for f in "${FILES[@]}"; do
+            ok=0
+            for i in 1 2 3 4 5 6; do
+              if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+                gh release upload "$GITHUB_REF_NAME" "$f" --clobber && { ok=1; break; }
+              else
+                gh release create "$GITHUB_REF_NAME" "$f" \
+                  --title "أذكاري $GITHUB_REF_NAME" \
+                  --notes "نسخ أذكاري: أندرويد (APK) · ويندوز 10/11 (x64 · ia32 · arm64، بورتابل + سيت اب + ZIP) · ويندوز 7/8 · نسخة المتصفح" && { ok=1; break; }
               fi
-            else
-              if gh release create "$GITHUB_REF_NAME" adhkari-desktop/dist/*.exe adhkari-desktop/dist/*.zip \
-                   --title "أذكاري $GITHUB_REF_NAME" \
-                   --notes "نسخة أندرويد (APK) + نسخة ويندوز: بورتابل + سيت اب (x64 · ia32 · arm64)"; then
-                echo "::notice::الـRelease اتعمل (محاولة $i)"; exit 0
-              fi
+              echo "محاولة $i لـ$(basename "$f") فشلت — هستنى 15 ثانية"
+              sleep 15
+            done
+            if [ $ok -ne 1 ]; then
+              echo "::error::تعذّر رفع $(basename "$f") على الـRelease"
+              exit 1
             fi
-            echo "محاولة $i فشلت — هستنى 15 ثانية"
-            sleep 15
+            echo "::notice::اترفع: $(basename "$f")"
           done
-          echo "::error::تعذّر الرفع على الـRelease بعد 6 محاولات"
-          exit 1
 
   web:
     name: نسخة المتصفح (ملف مضغوط خفيف)
