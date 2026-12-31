@@ -87,10 +87,11 @@ const readLS = (p) => p.evaluate(() => {
 
   /* ================= ٥) إصلاح ذاتي لبيانات محفوظة قديمة (نوعها غلط) ================= */
   await p.evaluate((css) => {
-    const raw = JSON.parse(localStorage.getItem('adhkari_settings_v1') || '{}');
-    raw.cardBg = {type: 'color', value: css};       /* الشكل القديم الباگ */
-    raw.led = true;
-    localStorage.setItem('adhkari_settings_v1', JSON.stringify(raw));
+    /* بنكتب الشكل القديم الباگ من جوه التطبيق نفسه — لأن قبل التحميل فيه flushState()
+       بيكتب الإعدادات الحالية، فأي كتابة مباشرة على localStorage بتتمسح. */
+    settings.cardBg = {type: 'color', value: css};
+    settings.led = true;
+    save();
   }, FIST);
   await p.reload();
   await p.waitForTimeout(900);
