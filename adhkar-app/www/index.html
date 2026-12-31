@@ -3130,27 +3130,56 @@ on("mainBgNone", "click", ()=>{ settings.mainBg = {type:"none", value:""}; save(
 on("cardBgNone", "click", ()=>{ settings.cardBg = {type:"none", value:""}; save(); applySettings(); });
 on("cardBgAuto", "click", ()=>{ settings.cardBg = {type:"auto", value:""}; save(); applySettings(); });
 
+/* تخزين الصور: مساحة localStorage محدودة (~٥ ميجا)، فبنصغّر الصورة تدريجيًا
+   لحد ما تبقى مناسبة. قبل كده كانت بتتحفظ بمقاس كبير وساعات الحفظ كان بيفشل
+   بصمت — فالصورة تختفي بعد ما تقفل التطبيق وترجع للخلفية الافتراضية. */
+const IMG_MAX_LEN = 700000;         /* ~٥٠٠ كيلو بايت خام */
+function encodeImage(img){
+  const steps = [{max:1280, q:.82}, {max:1000, q:.75}, {max:820, q:.68}, {max:640, q:.6}];
+  const enc = (st)=>{
+    let w = img.width, h = img.height;
+    const sc = Math.min(1, st.max / Math.max(w, h));
+    w = Math.round(w * sc); h = Math.round(h * sc);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage(img, 0, 0, w, h);
+    return c.toDataURL("image/jpeg", st.q);
+  };
+  let url = enc(steps[0]);
+  for(let i = 1; i < steps.length && url.length > IMG_MAX_LEN; i++) url = enc(steps[i]);
+  return url;
+}
 function handleImage(file, cb){
   if(!file) return;
   const reader = new FileReader();
   reader.onload = ()=>{
     const img = new Image();
-    img.onload = ()=>{
-      const max = 1200;
-      let w = img.width, h = img.height;
-      const scale = Math.min(1, max / Math.max(w,h));
-      w = Math.round(w*scale); h = Math.round(h*scale);
-      const canvas = document.createElement("canvas");
-      canvas.width = w; canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      cb(canvas.toDataURL("image/jpeg", 0.82));
-    };
+    img.onload = ()=>{ try{ cb(encodeImage(img)); }catch(e){ console.warn("image", e); } };
+    img.onerror = ()=>{ try{ showSnack("مقدرناش نقرا الصورة — جرّب صورة تانية.", 6000); }catch(e){} };
     img.src = reader.result;
   };
+  reader.onerror = ()=>{ try{ showSnack("مقدرناش نقرا الملف.", 6000); }catch(e){} };
   reader.readAsDataURL(file);
 }
-on("mainBgFile", "change", e=>handleImage(e.target.files[0], url=>{ settings.mainBg = {type:"image", value:url}; save(); applySettings(); }));
-on("cardBgFile", "change", e=>handleImage(e.target.files[0], url=>{ settings.cardBg = {type:"image", value:url}; save(); applySettings(); }));
+/* بنحفظ ونقرا القيمة تاني للتأكد إنها اتخزنت فعلًا؛ لو التخزين رفض (مساحة)
+   بنرجّع الخلفية القديمة ونقول للمستخدم بصراحة بدل ما الخلفية تختفي بعدين. */
+function setImageBg(key, url){
+  const prev = settings[key];
+  settings[key] = {type:"image", value:url};
+  const ok = save();
+  const stored = loadObject(LS_SETTINGS, {});
+  const savedOk = !!(stored && stored[key] && stored[key].type === "image" && stored[key].value === url);
+  if(!ok || !savedOk){
+    settings[key] = prev;
+    applySettings();
+    try{ showSnack("الصورة كبيرة على مساحة التخزين — جرّب صورة أصغر شوية.", 6500); }catch(e){}
+    return false;
+  }
+  applySettings();
+  return true;
+}
+on("mainBgFile", "change", e=>handleImage(e.target.files[0], url=>setImageBg("mainBg", url)));
+on("cardBgFile", "change", e=>handleImage(e.target.files[0], url=>setImageBg("cardBg", url)));
 
 on("fontRange", "input", e=>{ settings.fontScale = parseFloat(e.target.value); save(); applySettings(); });
 on("optAuto", "change", e=>{
