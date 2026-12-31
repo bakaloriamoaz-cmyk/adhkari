@@ -491,6 +491,19 @@ body[data-theme="palestine"] .bg-layer{filter:saturate(.72) contrast(1.04) brigh
   .dhikr-card.led,.dhikr-card.led::after,
   .led-ring i,
   .view,.done-emoji,.ring,.ring .prog,.float-tasbih{animation:none!important;transition:none!important}
+/* ===== وضع الأداء (perf-light): إيقاف كل حاجة مكلفة على المعالج/كرت الشاشة ===== */
+body.perf-light .led-ring,body.perf-light .led-ring::before,body.perf-light .led-ring::after,
+body.perf-light .ring::before,body.perf-light .ring::after,body.perf-light .ps-sheen,
+body.perf-light .ps-glow,body.perf-light .dhikr-card.led::after{animation:none!important;transition:none!important}
+body.perf-light [data-theme="palestine"] .ring::before{opacity:.34}
+body.perf-light .ring.ps-tap,body.perf-light .ring.ps-tap::before,body.perf-light .ring.ps-tap .ps-sheen,
+body.perf-light .ring.ps-tap .ring-num b{animation:none!important}
+body.perf-light .dhikr-card,body.perf-light .card,body.perf-light .done-box{box-shadow:none!important}
+body.perf-light *,body.perf-light *::before,body.perf-light *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.perf-light .view,body.perf-light .sheet,body.perf-light .drawer{animation:none!important}
+body.perf-light .ring .prog,body.perf-light .progress-fill{transition-duration:.12s!important}
+body.perf-light .bg-layer{background-attachment:scroll!important}
+body.perf-light .pulse,body.perf-light .dhikr-card.pulse,body.perf-light .ring.pulse{animation:none!important}
   .led-ring i:nth-child(1){opacity:1}
   .led-ring i:nth-child(2){opacity:.5}
 }
@@ -1222,6 +1235,14 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
               <div class="bg-options" id="ledSpeeds"></div>
             </div>
             <div class="setting-row">
+              <div><div class="t">وضع الأداء</div><div class="d">«أخف» بيوقف الحركات المكلفة ويقلّل استهلاك الذاكرة — مناسب للأجهزة الضعيفة أو لو حسّيت بتقطيع</div></div>
+              <select id="optPerf" style="background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:inherit;font-size:.85rem">
+                <option value="auto">تلقائي</option>
+                <option value="light">أخف (بدون حركات)</option>
+                <option value="high">كامل</option>
+              </select>
+            </div>
+            <div class="setting-row">
               <div><div class="t">زر السبحات العائم</div><div class="d">اضغط مطولًا على الذكر لإظهار زر تسبيح تسحبه لأي مكان</div></div>
               <label class="switch"><input type="checkbox" id="optFloat" checked><span class="sl"></span></label>
             </div>
@@ -1561,8 +1582,8 @@ const BG_PRESETS = [
   {name:"سماوي", css:"linear-gradient(160deg,#0e4a6e,#2f8fd0)"},
   {name:"وردي", css:"linear-gradient(160deg,#7a1f3d,#e05a7a)"},
   {name:"فلسطين", css:"linear-gradient(180deg,rgba(8,10,12,.70) 0%,rgba(8,10,12,.18) 24%,rgba(8,10,12,.26) 58%,rgba(8,10,12,.82) 100%), url(\"img/ps-bg.jpg\") center/cover no-repeat, #0b0d0f"},
-  {name:"علم فلسطين (صورتك)", css:"linear-gradient(180deg,rgba(3,8,6,.66) 0%,rgba(3,8,6,.10) 32%,rgba(3,8,6,.12) 70%,rgba(3,8,6,.62) 100%), url(\"img/photo-flag.jpg\") center/cover no-repeat, #04100b"},
-  {name:"قبضة الحرية (صورتك)", css:"linear-gradient(180deg,rgba(3,8,6,.60) 0%,rgba(3,8,6,.08) 36%,rgba(3,8,6,.10) 72%,rgba(3,8,6,.60) 100%), url(\"img/photo-fist.png\") center/cover no-repeat, #050b09"},
+  {name:"علم فلسطين (صورتك)", css:"linear-gradient(180deg,rgba(3,8,6,.66) 0%,rgba(3,8,6,.10) 32%,rgba(3,8,6,.12) 70%,rgba(3,8,6,.62) 100%), url(\"img/bg-flag-1600.jpg\") center/cover no-repeat, #04100b"},
+  {name:"قبضة الحرية (صورتك)", css:"linear-gradient(180deg,rgba(3,8,6,.60) 0%,rgba(3,8,6,.08) 36%,rgba(3,8,6,.10) 72%,rgba(3,8,6,.60) 100%), url(\"img/bg-fist-1600.jpg\") center/cover no-repeat, #050b09"},
   {name:"أسود", css:"linear-gradient(160deg,#111,#333)"}
 ];
 
@@ -1575,8 +1596,8 @@ const CARD_PRESETS = [
   {name:"بنفسجي فاتح", css:"linear-gradient(150deg,#f3f0fd,#e2dcf9)"},
   {name:"داكن", css:"linear-gradient(150deg,#2b2d42,#4a4e69)"},
   {name:"ورق فلسطيني", css:"url(\"img/ps-card.jpg\") center/cover no-repeat, #fffdf6"},
-  {name:"علم فلسطين (صورتك)", css:"linear-gradient(var(--card-veil),var(--card-veil)), url(\"img/photo-flag.jpg\") center/cover no-repeat, #fffdf6"},
-  {name:"قبضة الحرية (صورتك)", css:"linear-gradient(var(--card-veil),var(--card-veil)), url(\"img/photo-fist.png\") center/cover no-repeat, #fffdf6"}
+  {name:"علم فلسطين (صورتك)", css:"linear-gradient(var(--card-veil),var(--card-veil)), url(\"img/bg-flag-1600.jpg\") center/cover no-repeat, #fffdf6"},
+  {name:"قبضة الحرية (صورتك)", css:"linear-gradient(var(--card-veil),var(--card-veil)), url(\"img/bg-fist-1600.jpg\") center/cover no-repeat, #fffdf6"}
 ];
 
 /* ================= الحالة ================= */
@@ -1840,6 +1861,7 @@ const FONT_IDS = ["system","naskh","amiri","kufi","ruqaa","cairo","nastaliq"];
 function settingDefaults(){
   return {
     theme:"gold", fontScale:1, autoNext:true, sound:true, vibrate:true,
+    perfMode:"auto",
     mainBg:{type:"gradient", value:BG_PRESETS[0].css},
     cardBg:{type:"auto", value:""},
     doneTitle:"تقبّل الله منك",
@@ -1860,6 +1882,7 @@ function sanitizeSettings(raw){
     if(typeof s[k] !== "boolean") s[k] = def[k];
   });
   s.fullscreen = s.fullscreen === true;
+  if(["auto","light","high"].indexOf(s.perfMode) === -1) s.perfMode = def.perfMode;
   s.mainBg = sanitizeBg(s.mainBg, def.mainBg);
   s.cardBg = sanitizeBg(s.cardBg, def.cardBg);
   if(typeof s.ledPreset !== "string") s.ledPreset = def.ledPreset;
@@ -2426,6 +2449,63 @@ if($("menuBtn")) on("menuBtn", "click", openDrawer);
 if($("drawerClose")) on("drawerClose", "click", closeDrawer);
 if($("drawerOverlay")) on("drawerOverlay", "click", closeDrawer);
 document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeDrawer(); });
+
+/* ================= اختصارات الكيبورد (نسخة الكمبيوتر) =================
+   مسافة / Enter = تسبيح · الأسهم يمين/شمال = التالي/السابق · R = إعادة · F = ملء الشاشة
+   + و - = حجم الخط · Esc = خروج من ملء الشاشة أو قفل الإعدادات */
+document.addEventListener("keydown", e=>{
+  try{
+    if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target;
+    if(el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+    const drawer = document.getElementById("drawer");
+    const drawerOpen = !!(drawer && drawer.classList.contains("open"));
+    if(drawerOpen) return;                        /* جوه الإعدادات بنسيب الكيبورد للإدخال */
+    const modal = document.getElementById("editModal");
+    if(modal && !modal.classList.contains("hidden")) return;
+
+    const key = e.key;
+    const card = document.getElementById("dhikrCard");
+
+    if(key === " " || key === "Spacebar" || key === "Enter"){
+      e.preventDefault();
+      if(card) card.click();
+      return;
+    }
+    if(key === "ArrowRight" || key === "ArrowDown" || key === "PageDown"){
+      e.preventDefault();
+      const btn = document.getElementById("nextBtn"); if(btn) btn.click();
+      return;
+    }
+    if(key === "ArrowLeft" || key === "ArrowUp" || key === "PageUp"){
+      e.preventDefault();
+      const btn = document.getElementById("prevBtn"); if(btn) btn.click();
+      return;
+    }
+    if(key === "r" || key === "R" || key === "ر"){
+      e.preventDefault();
+      const btn = document.getElementById("resetBtn"); if(btn) btn.click();
+      return;
+    }
+    if(key === "f" || key === "F" || key === "ف"){
+      e.preventDefault();
+      const btn = document.getElementById("fsBtn"); if(btn) btn.click();
+      return;
+    }
+    if(key === "+" || key === "=" || key === "Add"){
+      e.preventDefault();
+      settings.fontScale = Math.min(2, Math.round(((settings.fontScale || 1) + 0.1) * 10) / 10);
+      save(); applySettings();
+      return;
+    }
+    if(key === "-" || key === "_" || key === "Subtract"){
+      e.preventDefault();
+      settings.fontScale = Math.max(.6, Math.round(((settings.fontScale || 1) - 0.1) * 10) / 10);
+      save(); applySettings();
+      return;
+    }
+  }catch(err){ /* الاختصارات ما تكسرش التطبيق */ }
+});
 
 /* ================= وضع ملء الشاشة ================= */
 function setFullscreen(on){
@@ -3161,8 +3241,25 @@ function applyTextColor(){
   try{ applyStroke(); }catch(e){}
 }
 
+function isLightPerf(){
+  const m = settings.perfMode || "auto";
+  if(m === "light") return true;
+  if(m === "high") return false;
+  /* تلقائي: الأجهزة الضعيفة أو اللي طلبت تقليل الحركة من النظام */
+  try{
+    const dm = navigator.deviceMemory, hc = navigator.hardwareConcurrency;
+    if(typeof dm === "number" && dm > 0 && dm <= 2) return true;
+    if(typeof hc === "number" && hc > 0 && hc <= 2) return true;
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+  }catch(e){}
+  return false;
+}
+
 function applySettings(){
   document.body.dataset.theme = settings.theme;
+  /* وضع الأداء: بيوقف الحركات المكلفة (حركة الليد · الإضاءة النابضة · الظلال الكبيرة) */
+  try{ document.body.classList.toggle("perf-light", isLightPerf()); }catch(e){}
+  try{ const sp = $("optPerf"); if(sp) sp.value = settings.perfMode || "auto"; }catch(e){}
   document.documentElement.style.setProperty("--font-scale", settings.fontScale);
   document.body.classList.remove("has-bg-image");   /* توافق مع النسخ القديمة */
   applyBg($("bgLayer"), settings.mainBg, "has-bg-image");
@@ -3237,22 +3334,35 @@ function handleImage(file, cb){
    بنرجّع الخلفية القديمة ونقول للمستخدم بصراحة بدل ما الخلفية تختفي بعدين. */
 async function setImageBg(key, url){
   const prev = settings[key];
-  settings[key] = {type:"image", value:url};
-  applySettings();                     /* نعرضها فورًا */
-  const okSave = save();               /* الإعدادات (صغيرة) + الصورة في IndexedDB */
   const idbKey = "bg_" + key;
-  const inIdb = await mediaGet(idbKey);
-  const idbOk = (inIdb === url);
-  if(!okSave && !idbOk){
-    settings[key] = prev;
-    applySettings();
-    try{ showSnack("مساحة التخزين اتملّت — مقدرناش نحفظ الصورة. جرّب صورة أصغر.", 6500); }catch(e){}
-    return false;
-  }
-  /* لو الصورة نفسها اتخزنت في IndexedDB، الإعدادات في localStorage مش محتاجة الحجم الكبير */
-  if(idbOk && !okSave) save();
+
+  /* ١) الطريق الأساسي: الصورة في IndexedDB (مساحة كبيرة) */
+  settings[key] = {type:"image", value:url};
   applySettings();
-  return true;
+  const putOk = await mediaPut(idbKey, url);
+  let idbOk = false;
+  if(putOk){ const back = await mediaGet(idbKey); idbOk = (back === url); }
+  if(idbOk){
+    save();                        /* الإعدادات بتشاور على المفتاح بس */
+    applySettings();
+    return true;
+  }
+
+  /* ٢) IndexedDB مش متاح (بعض المتصفحات على file:// أو التصفح الخاص):
+        بنحفظ الصورة نفسها في الإعدادات لو حجمها يسمح */
+  settings[key] = {type:"image", value:url};
+  const okSave = save();
+  const stored = loadObject(LS_SETTINGS, {});
+  if(okSave && stored && stored[key] && stored[key].type === "image" && stored[key].value === url){
+    applySettings();
+    return true;
+  }
+
+  /* ٣) مش قادر أحفظ بالحجم ده — برجّع القديمة وأقول للمستخدم بصراحة */
+  settings[key] = prev;
+  applySettings();
+  try{ showSnack("مقدرناش نحفظ الصورة على الجهاز ده — جرّب صورة أصغر.", 6500); }catch(e){}
+  return false;
 }
 on("mainBgFile", "change", e=>handleImage(e.target.files[0], url=>setImageBg("mainBg", url)));
 on("cardBgFile", "change", e=>handleImage(e.target.files[0], url=>setImageBg("cardBg", url)));
@@ -3267,6 +3377,7 @@ on("optAuto", "change", e=>{
 on("optSound", "change", e=>{ settings.sound = e.target.checked; save(); });
 on("optVibrate", "change", e=>{ settings.vibrate = e.target.checked; save(); });
 on("optLed", "change", e=>{ settings.led = e.target.checked; save(); applySettings(); });
+on("optPerf", "change", e=>{ settings.perfMode = e.target.value; save(); applySettings(); });
 on("optFloat", "change", e=>{
   settings.floatBtn = e.target.checked; save();
   if(!settings.floatBtn) hideFloat(true);
@@ -3538,6 +3649,20 @@ try{
     const nb = BG_PRESETS.find(p=>p.name==="نيون ليلي");
     if(nb){ settings.mainBg = {type:"gradient", value: nb.css}; save(); }
   }
+  /* ترحيل: صور خلفية ثقيلة (4.9 ميجا · 5120 بكسل) → نسخ عرض خفيفة 1600 بكسل.
+     الملفات الأصلية باقية زي ما هي في المستودع — ده بس اللي بيتعرض على الشاشة. */
+  try{
+    const light = (v)=> String(v || "")
+      .replace(/img\/photo-flag\.jpg/g, "img/bg-flag-1600.jpg")
+      .replace(/img\/photo-fist\.png/g, "img/bg-fist-1600.jpg");
+    ["mainBg","cardBg"].forEach(k=>{
+      const bg = settings[k];
+      if(bg && (bg.type === "gradient" || bg.type === "color") && light(bg.value) !== bg.value){
+        bg.value = light(bg.value); save();
+      }
+    });
+  }catch(e){}
+
   /* ترحيل خلفيات النسخة السابقة (الصور المعدّلة) إلى الصور الأصلية */
   try{
     const migMain = (v)=>{

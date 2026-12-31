@@ -134,6 +134,16 @@ function main() {
   rmrf(STAGE);
   copyDir(WWW, STAGE);
   fs.writeFileSync(path.join(STAGE, "اقرأني.txt"), README, "utf8");
+
+  /* الصور الأصلية الثقيلة (٤.٩ ميجا و٥ ميجا) مش مستخدمة في العرض —
+     التطبيق بيستخدم نسخ 1600 بكسل. استبعادها بيخلي الحزمة ~١ ميجا بدل ٦.٤. */
+  const HEAVY = ["photo-flag.jpg", "photo-fist.png"];
+  let saved = 0;
+  HEAVY.forEach(f => {
+    const fp = path.join(STAGE, "img", f);
+    if (fs.existsSync(fp)) { saved += fs.statSync(fp).size; fs.unlinkSync(fp); }
+  });
+  if (saved) console.log(`  استبعدنا الصور الأصلية الثقيلة (${(saved / 1048576).toFixed(1)} ميجا) — العرض بيستخدم نسخ 1600 بكسل`);
   /* مشغّل بيفتح التطبيق في نافذة مستقلة (بدون exe — مفيد للأجهزة الضعيفة) */
   fs.writeFileSync(path.join(STAGE, "تشغيل أذكاري.vbs"), "\ufeff" + LAUNCHER_VBS, "utf8");
 

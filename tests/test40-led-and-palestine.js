@@ -132,10 +132,10 @@ const extra=await p.evaluate(()=>{
   const flagCard=CARD_PRESETS.find(x=>x.name==='علم فلسطين (صورتك)');
   const fistCard=CARD_PRESETS.find(x=>x.name==='قبضة الحرية (صورتك)');
   return {
-    bgFlag: !!flagBg && /photo-flag\.jpg/.test(flagBg.css) && /cover/.test(flagBg.css),
-    bgFist: !!fistBg && /photo-fist\.png/.test(fistBg.css) && /cover/.test(fistBg.css),
-    cardFlag: !!flagCard && /photo-flag\.jpg/.test(flagCard.css),
-    cardFist: !!fistCard && /photo-fist\.png/.test(fistCard.css),
+    bgFlag: !!flagBg && /bg-flag-1600\.jpg/.test(flagBg.css) && /cover/.test(flagBg.css),
+    bgFist: !!fistBg && /bg-fist-1600\.jpg/.test(fistBg.css) && /cover/.test(fistBg.css),
+    cardFlag: !!flagCard && /bg-flag-1600\.jpg/.test(flagCard.css),
+    cardFist: !!fistCard && /bg-fist-1600\.jpg/.test(fistCard.css),
     noOld: !BG_PRESETS.some(x=>/flag-bg|fist-bg/.test(x.css)) && !CARD_PRESETS.some(x=>/fist-card|fist-bg/.test(x.css)),
     count:bgNames.length, cardCount:cardNames.length
   };

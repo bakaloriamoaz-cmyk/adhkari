@@ -87,7 +87,11 @@ process.on("unhandledRejection", (err) => {
   log("unhandledRejection:", err && (err.stack || err.message) || String(err));
 });
 
-if (SAFE_MODE || LOW_RAM) app.disableHardwareAcceleration();
+/* ملاحظة مهمة: ما بنقفلش تسريع الرسوميات تلقائيًا على الذاكرة القليلة.
+   القرار ده كان بيزوّد التقطيع لأن الرسم بيرجع للمعالج. تسريع الرسوميات بيخلي
+   الحركة أنعم — والتخفيف بيتم من جوه التطبيق (وضع الأداء) مش من الـElectron.
+   لو كارت الشاشة/التعريف فيه مشكلة، المستخدم يشغّل --safe-mode بنفسه. */
+if (SAFE_MODE) app.disableHardwareAcceleration();
 
 /* استهلاك ذاكرة أقل للأجهزة الضعيفة (2 جيجا أو أقل) */
 app.commandLine.appendSwitch("js-flags", "--max-old-space-size=256 --max-semi-space-size=4");
@@ -188,7 +192,7 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
       webSecurity: true,
-      backgroundThrottling: false
+      backgroundThrottling: true
     }
   });
 
