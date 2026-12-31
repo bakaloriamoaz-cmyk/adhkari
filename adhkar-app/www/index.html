@@ -491,10 +491,19 @@ body[data-theme="palestine"] .bg-layer{filter:saturate(.72) contrast(1.04) brigh
   .dhikr-card.led,.dhikr-card.led::after,
   .led-ring i,
   .view,.done-emoji,.ring,.ring .prog,.float-tasbih{animation:none!important;transition:none!important}
-/* ===== وضع الأداء (perf-light): إيقاف كل حاجة مكلفة على المعالج/كرت الشاشة ===== */
-body.perf-light .led-ring,body.perf-light .led-ring::before,body.perf-light .led-ring::after,
-body.perf-light .ring::before,body.perf-light .ring::after,body.perf-light .ps-sheen,
-body.perf-light .ps-glow,body.perf-light .dhikr-card.led::after{animation:none!important;transition:none!important}
+  .led-ring i:nth-child(1){opacity:1}
+  .led-ring i:nth-child(2){opacity:.5}
+}
+/* ===== وضع الأداء (perf-light): إيقاف كل حاجة مكلفة على المعالج/كرت الشاشة =====
+   ملاحظة: الحركة الحقيقية للّيد على .led-ring i (مش على .led-ring نفسه) */
+body.perf-light .led-ring,body.perf-light .led-ring i,
+body.perf-light .led-ring::before,body.perf-light .led-ring::after,
+body.perf-light .ring::before,body.perf-light .ring::after,
+body.perf-light .ps-sheen,body.perf-light .ps-sheen::after,body.perf-light .ps-glow,
+body.perf-light .dhikr-card.led::after,body.perf-light .float-tasbih.tap{
+  animation:none!important;transition:none!important}
+body.perf-light .led-ring i:nth-child(1){opacity:.9}
+body.perf-light .led-ring i:nth-child(2){opacity:.45}
 body.perf-light [data-theme="palestine"] .ring::before{opacity:.34}
 body.perf-light .ring.ps-tap,body.perf-light .ring.ps-tap::before,body.perf-light .ring.ps-tap .ps-sheen,
 body.perf-light .ring.ps-tap .ring-num b{animation:none!important}
@@ -504,9 +513,6 @@ body.perf-light .view,body.perf-light .sheet,body.perf-light .drawer{animation:n
 body.perf-light .ring .prog,body.perf-light .progress-fill{transition-duration:.12s!important}
 body.perf-light .bg-layer{background-attachment:scroll!important}
 body.perf-light .pulse,body.perf-light .dhikr-card.pulse,body.perf-light .ring.pulse{animation:none!important}
-  .led-ring i:nth-child(1){opacity:1}
-  .led-ring i:nth-child(2){opacity:.5}
-}
 [data-theme="night"] .topbar,[data-theme="night"] .bottomnav{background:rgba(16,17,34,.92)}
 [data-theme="night"] .field input,[data-theme="night"] .field textarea{background:rgba(255,255,255,.07);color:#eef0ff;border-color:var(--line)}
 [data-theme="night"] .dhikr-item{background:rgba(255,255,255,.06);border-color:var(--line)}
@@ -1719,21 +1725,35 @@ function mediaDB(){
   });
   return _idbPromise;
 }
+/* نسخة الكمبيوتر بتحفظ الصور كمان في ملفات على القرص (mediaApi) — عشان ما تضيعش
+   لو البرنامج اتقفل قبل ما IndexedDB يتكتب. في المتصفح دالة الـAPI دي مش موجودة. */
+function diskApi(){ try{ return (typeof window !== "undefined" && window.adhkariDisk) ? window.adhkariDisk : null; }catch(e){ return null; } }
 function mediaPut(key, val){
-  return mediaDB().then(db=>new Promise((res, rej)=>{
+  const d = diskApi();
+  const onDisk = (d && d.mediaSet && typeof val === "string")
+    ? Promise.resolve(d.mediaSet(key, val)).catch(()=>false)
+    : Promise.resolve(false);
+  const inIdb = mediaDB().then(db=>new Promise((res, rej)=>{
     const tx = db.transaction(IDB_STORE, "readwrite");
     tx.objectStore(IDB_STORE).put(val, key);
     tx.oncomplete = ()=>res(true);
     tx.onerror = ()=>rej(tx.error || new Error("idb-put"));
   })).catch(e=>{ console.warn("mediaPut:", e && e.message); return false; });
+  return Promise.all([onDisk, inIdb]).then(r=>!!(r[0] || r[1]));
 }
 function mediaGet(key){
-  return mediaDB().then(db=>new Promise((res, rej)=>{
+  const inIdb = mediaDB().then(db=>new Promise((res, rej)=>{
     const tx = db.transaction(IDB_STORE, "readonly");
     const rq = tx.objectStore(IDB_STORE).get(key);
     rq.onsuccess = ()=>res(rq.result || null);
     rq.onerror = ()=>rej(rq.error || new Error("idb-get"));
   })).catch(e=>{ console.warn("mediaGet:", e && e.message); return null; });
+  return inIdb.then(v=>{
+    if(v) return v;
+    const d = diskApi();
+    if(d && d.mediaGet) return Promise.resolve(d.mediaGet(key)).then(x=>x || null).catch(()=>null);
+    return null;
+  });
 }
 /* نسخة الإعدادات اللي بتتحفظ: بتحوّل أي صورة data: لمفتاح في IndexedDB */
 function settingsForStorage(){
@@ -1944,6 +1964,7 @@ if(!savedProgress.n && Object.keys(counts).length === 0 && (savedProgress.done|0
 function writeProgress(){
   storageWrite(LS_PROGRESS, JSON.stringify({current, done, finished, group:currentGroup}));
   storageWrite(LS_COUNTS, JSON.stringify(counts));
+  mirrorToDisk();
 }
 function saveProgress(){
   if(progTimer){ clearTimeout(progTimer); progTimer = null; }
@@ -1961,11 +1982,29 @@ function scheduleSave(){
 }
 
 /* ترتيب الحفظ مهم: نبدأ بالإعدادات (أكبر حجم عادةً) حتى لو فشلت ما نضيّعش الأذكار */
+/* ===== نسخة على القرص (نسخة الكمبيوتر بس) =====
+   localStorage في كروم بيتكتب على القرص بشكل مؤجّل، فلو البرنامج اتقفل بسرعة
+   الخلفية/الإعدادات ترجع لأول مرة. هنا بنبعت نفس المفاتيح لملف JSON على القرص
+   (%APPDATA%\\Adhkari\\settings-store.json) مع كل حفظ. في المتصفح مفيش أي أثر. */
+function mirrorToDisk(){
+  const d = diskApi();
+  if(!d || !d.save) return;
+  try{
+    const keys = {};
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf("adhkari_") === 0) keys[k] = localStorage.getItem(k);
+    }
+    d.save(keys);
+  }catch(e){}
+}
+
 function save(){
   let ok = true;
   if(!storageWrite(LS_ADHKAR, JSON.stringify(adhkar))) ok = false;
   if(!storageWrite(LS_SETTINGS, JSON.stringify(settingsForStorage()))) ok = false;
   if(!storageWrite(LS_GROUPS, JSON.stringify(groups))) ok = false;
+  mirrorToDisk();
   return ok;
 }
 
@@ -3792,6 +3831,38 @@ try{
     current++; done = countOf(current); render();
   }
 }catch(e){ console.error("resume:", e); }
+
+/* ===== نسخة الكمبيوتر: نحفظ فورًا قبل ما النافذة تتقفل ===== */
+try{
+  if(diskApi()){
+    window.addEventListener("adhkari-flush", ()=>{ try{ mirrorToDisk(); writeProgress(); }catch(e){} });
+    window.addEventListener("beforeunload", ()=>{ try{ mirrorToDisk(); writeProgress(); }catch(e){} });
+  }
+}catch(e){}
+
+/* ===== خطّاف الفحص الآلي: بيقرأ الحالة من داخل نطاق التطبيق نفسه =====
+   (المتغيرات let، فمش مضمون تتقرأ من برة — الفحوصات بتستخدم الخطّاف ده) */
+try{
+  window.__st = {
+    get(){ return {
+      current, done, finished, total: viewList.length,
+      target: viewList[current] ? Math.max(1, viewList[current].count | 0) : 0,
+      perfMode: settings.perfMode,
+      fontScale: settings.fontScale,
+      light: document.body.classList.contains("perf-light")
+    }; },
+    /* يخلّي فاضل `remaining` دوسات على الذكر الحالي */
+    arm(remaining){
+      const t = viewList[current] ? Math.max(1, viewList[current].count | 0) : 1;
+      done = Math.max(0, t - Math.max(1, remaining | 0));
+      finished = false; doneHidden = false; doneDeadlineSet(0); clearAuto();
+      setCount(current, done); render();
+      return done;
+    },
+    go(i){ current = Math.max(0, Math.min(i | 0, Math.max(0, viewList.length - 1))); done = countOf(current); finished = false; render(); return current; },
+    setPerf(mode){ settings.perfMode = mode; save(); applySettings(); applyLed(); return settings.perfMode; }
+  };
+}catch(e){}
 
 /* الإقلاع خلص بنجاح → نقفل شريط الإنقاذ */
 try{ if(typeof window.__bootOk === "function") window.__bootOk(); }catch(e){}

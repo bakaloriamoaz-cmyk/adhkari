@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, protocol, session, dialog } = require("electron");
+const { app, BrowserWindow, Menu, shell, protocol, session, dialog, ipcMain } = require("electron");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -173,6 +173,70 @@ function missingWebFiles() {
   try { return !fs.existsSync(path.join(ROOT, "index.html")); } catch (e) { return true; }
 }
 
+/* ---------------- حفظ الإعدادات على القرص (مش على localStorage بس) ----------------
+   ليه؟ لأن كروم بيكتب localStorage/IndexedDB على القرص بشكل مؤجّل، ولو التطبيق
+   اتقفل بسرعة (أو العملية اتقتلت) الخلفية والإعدادات ترجع لأول مرة. فبنكتب نسخة
+   JSON في %APPDATA%\Adhkari\settings-store.json مع كل حفظ، والواجهة بتقراها
+   في preload قبل أي سكربت، والصور بتتحفظ كملفات في مجلد media.
+--------------------------------------------------------------------------------- */
+function storeFile() { return path.join(app.getPath("userData"), "settings-store.json"); }
+function mediaDir() { return path.join(app.getPath("userData"), "media"); }
+function safeName(key) {
+  return String(key || "img").replace(/[^\w.-]/g, "_").slice(0, 80) + ".txt";
+}
+
+function writeStore(keys) {
+  try {
+    const file = storeFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const payload = JSON.stringify({ ts: Date.now(), keys: keys || {} });
+    const tmp = file + ".tmp";
+    fs.writeFileSync(tmp, payload, "utf8");
+    fs.renameSync(tmp, file);                    /* كتابة ذرّية: مفيش ملف نص-نص */
+    return true;
+  } catch (e) {
+    log("store: write failed", e && e.message);
+    return false;
+  }
+}
+
+function readStoreFile() {
+  try { return JSON.parse(fs.readFileSync(storeFile(), "utf8")); } catch (e) { return null; }
+}
+
+ipcMain.on("store:read", (e) => {
+  const snap = readStoreFile();
+  if (!snap || !snap.keys) log("store: no disk copy yet — نكمل بالتخزين المحلي");
+  e.returnValue = snap || null;
+});
+
+ipcMain.on("store:write", (e, keys) => { writeStore(keys); });
+
+ipcMain.handle("media:set", (e, key, val) => {
+  try {
+    if (typeof val !== "string") return false;
+    fs.mkdirSync(mediaDir(), { recursive: true });
+    const f = path.join(mediaDir(), safeName(key));
+    const tmp = f + ".tmp";
+    fs.writeFileSync(tmp, val, "utf8");
+    fs.renameSync(tmp, f);
+    log("media: saved", safeName(key), val.length, "chars");
+    return true;
+  } catch (err) { log("media: set failed", err && err.message); return false; }
+});
+
+ipcMain.handle("media:get", (e, key) => {
+  try {
+    const f = path.join(mediaDir(), safeName(key));
+    if (!fs.existsSync(f)) return null;
+    return fs.readFileSync(f, "utf8");
+  } catch (err) { log("media: get failed", err && err.message); return null; }
+});
+
+ipcMain.handle("media:del", (e, key) => {
+  try { fs.unlinkSync(path.join(mediaDir(), safeName(key))); return true; } catch (err) { return false; }
+});
+
 /* ------------------------- النافذة ------------------------- */
 function createWindow() {
   const winIcon = path.join(__dirname, "..", "icon.ico");
@@ -192,13 +256,20 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
       webSecurity: true,
-      backgroundThrottling: true
+      backgroundThrottling: true,
+      preload: path.join(__dirname, "preload.js")
     }
   });
 
   Menu.setApplicationMenu(null);
 
   win.once("ready-to-show", () => { if (win) win.show(); });
+
+  /* قبل ما النافذة تتقفل: نطلب من الواجهة تحفظ فورًا، ونسحب بيانات التخزين للقرص */
+  win.on("close", () => {
+    try { win.webContents.send("app:flush"); } catch (e) {}
+    try { if (session && session.defaultSession && session.defaultSession.flushStorageData) session.defaultSession.flushStorageData(); } catch (e) {}
+  });
 
   /* كل رابط خارجي يفتح في المتصفح مش جوه التطبيق */
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -314,15 +385,54 @@ async function probePage() {
   }
 }
 
+/* فحص ثبات الخلفية على الكمبيوتر:
+   ١) نحفظ لون خلفية مميّز من الواجهة → لازم يظهر في ملف القرص (settings-store.json).
+   ٢) نمحي تخزين المتصفح بالكامل ونعيد تحميل الصفحة → preload لازم يرجّع اللون من القرص.
+   لو أي خطوة فشلت، الفحص يفشل — ده بالظبط الباج اللي المستخدم بيشتكي منه. */
+const SMOKE_BG = "#123456";
+async function smokePersistence() {
+  try {
+    await win.webContents.executeJavaScript(`(() => {
+      localStorage.setItem("adhkari_settings_v1", JSON.stringify({mainBg:{type:"color",value:"${SMOKE_BG}"}}));
+      save();
+      return true;
+    })()`);
+    await new Promise((r) => setTimeout(r, 500));
+    const snap = readStoreFile();
+    const onDisk = !!(snap && snap.keys && String(snap.keys["adhkari_settings_v1"] || "").indexOf(SMOKE_BG) !== -1);
+
+    /* محاكاة إغلاق البرنامج وفتحه تاني: التخزين المحلي بيضيع، القرص بيفضل */
+    await win.webContents.executeJavaScript("localStorage.clear(); true");
+    win.webContents.reload();
+    await probePage();
+
+    const after = await win.webContents.executeJavaScript(`(() => {
+      const el = document.getElementById("bgLayer");
+      return {
+        painted: el ? getComputedStyle(el).backgroundColor : "",
+        keys: Object.keys(localStorage).filter(k => k.indexOf("adhkari_") === 0).length,
+        fromDisk: (localStorage.getItem("adhkari_settings_v1") || "").indexOf("${SMOKE_BG}") !== -1
+      };
+    })()`);
+    const ok = onDisk && after.fromDisk;
+    log("smoke persist:", JSON.stringify({onDisk, after}));
+    return { ok, detail: {onDisk, after} };
+  } catch (e) {
+    log("smoke persist failed:", e && e.message);
+    return { ok: false, detail: { error: String(e && e.message) } };
+  }
+}
+
 async function runSmoke() {
   log("smoke test start");
   /* ساعة أمان: مهما حصل، لازم نرجّع نتيجة ونقفل — عشان الـCI ما يعلّقش */
-  const watchdog = setTimeout(() => { log("smoke watchdog"); smokeResult(false, "watchdog"); }, 40000);
+  const watchdog = setTimeout(() => { log("smoke watchdog"); smokeResult(false, "watchdog"); }, 45000);
   const info = await probePage();
+  const persist = await smokePersistence();
   clearTimeout(watchdog);
-  const ok = !!(info && !info.error && info.bodyLen > 40);
-  log("smoke info:", JSON.stringify(info));
-  smokeResult(ok, JSON.stringify(info));
+  const ok = !!(info && !info.error && info.bodyLen > 40) && persist.ok;
+  log("smoke info:", JSON.stringify(info), "persist:", JSON.stringify(persist.detail));
+  smokeResult(ok, JSON.stringify(Object.assign({}, info, {store: persist.detail})));
 }
 
 /* --diagnose: بيكتب ملف تقرير على سطح المكتب المستخدم يبعته، وبيوضّح السبب
@@ -405,4 +515,8 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
-app.on("before-quit", () => { try { if (logStream) logStream.end(); } catch (e) {} });
+app.on("before-quit", () => {
+  /* آخر لقطة: ندفع أي بيانات متبقّية للقرص قبل الخروج */
+  try { if (session && session.defaultSession && session.defaultSession.flushStorageData) session.defaultSession.flushStorageData(); } catch (e) {}
+  try { if (logStream) logStream.end(); } catch (e) {}
+});
