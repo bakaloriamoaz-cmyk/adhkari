@@ -13,16 +13,18 @@ const probe = (p, needle) => p.evaluate((q) => {
   if (idx < 0) return {found: false};
   const el = document.getElementById('dhikrText');
   const parts = [...el.querySelectorAll('.dhikr-part')];
-  const bodies = parts.filter(x => x.querySelector('.dhikr-part-body'));
+  const bodies = parts.map(x => x.querySelector('.dhikr-part-body')).filter(Boolean);
+  const flowOf = (b) => b.querySelector('.ayah-flow');
+  const firstBody = bodies[0];
   return {
     found: true,
     structured: el.classList.contains('structured'),
     inCard: document.getElementById('dhikrCard').contains(el),
-    parts: parts.length,
     titles: parts.map(x => (x.querySelector('.dhikr-part-title') || {}).textContent || ''),
-    firstLine: bodies[0] ? bodies[0].querySelector('.ayah-line').textContent.trim() : '',
-    ayahLines: bodies.reduce((n, x) => n + x.querySelectorAll('.ayah-line').length, 0),
-    lines: bodies.map(x => x.querySelectorAll('.ayah-line').length)
+    basmala: firstBody ? !!firstBody.querySelector('.ayah-basmala') : false,
+    flowCount: bodies.filter(b => flowOf(b)).length,
+    ayahs: bodies.map(b => { const f = flowOf(b); return f ? f.textContent.split('۝').length : 0; }),
+    seps: el.querySelectorAll('.ayah-sep').length
   };
 }, needle);
 
@@ -51,18 +53,21 @@ const probe = (p, needle) => p.evaluate((q) => {
     const r = await probe(p, c.needle);
     if (!r.found) { ok('لقينا ' + c.title, false); continue; }
     const titleOk = r.titles.some(t => t.indexOf(c.title) !== -1);
-    const basmalaOk = !c.basmala || r.firstLine === BASMALA;
-    const linesOk = r.ayahLines >= c.minAyah;
-    ok(`${c.title}: عنوان + بسملة${c.basmala ? '' : ' (بدون)'} + ${c.minAyah}+ آية في سطور`,
-      r.structured && r.inCard && titleOk && basmalaOk && linesOk,
-      `structured=${r.structured} title=${titleOk} first="${r.firstLine.slice(0, 12)}" lines=${r.lines.join(',')}`);
+    const basmalaOk = !c.basmala || r.basmala === true;
+    const joined = r.flowCount >= 1 && r.ayahs.some(n => n >= c.minAyah);
+    /* العلامة بين كل آية وآية: عدد العلامات = إجمالي الآيات − عدد الفقرات */
+    const sepOk = r.seps === r.ayahs.reduce((a, b) => a + b, 0) - r.ayahs.filter(n => n > 0).length;
+    ok(`${c.title}: عنوان + بسملة${c.basmala ? '' : ' (بدون)'} + ${c.minAyah}+ آية متصلة بعلامة «۝» بينها`,
+      r.structured && r.inCard && titleOk && basmalaOk && joined && sepOk,
+      `title=${titleOk} basmala=${r.basmala} ayahs=${r.ayahs.join(',')} seps=${r.seps}`);
   }
 
   /* ================= ٢) آية الكرسي بنفس الشكل (بدون بسملة) ================= */
   const kursi = await probe(p, 'آيَةُ الْكُرْسِيِّ');
-  ok('آية الكرسي: عنوان + نصها في سطر مستقل (بدون بسملة)',
-    kursi.found && kursi.structured && kursi.titles.some(t => t.indexOf('الْكُرْسِيِّ') !== -1) && kursi.firstLine.indexOf(BASMALA) !== 0,
-    `titles=${(kursi.titles || []).join('|')}`);
+  ok('آية الكرسي: عنوان + نصها (بدون بسملة وبدون علامات فصل)',
+    kursi.found && kursi.structured && kursi.titles.some(t => t.indexOf('الْكُرْسِيِّ') !== -1)
+      && kursi.basmala === false && kursi.ayahs.join(',') === '1' && kursi.seps === 0,
+    `titles=${(kursi.titles || []).join('|')} ayahs=${kursi.ayahs.join(',')} seps=${kursi.seps}`);
 
   /* ================= ٣) مفيش نص قديم مكوّم فاضل ================= */
   const legacy = await p.evaluate(() => adhkar.filter(d => typeof d.text === 'string' && d.text.indexOf('۝') !== -1).map(d => d.text.slice(0, 30)));

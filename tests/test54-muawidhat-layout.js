@@ -11,23 +11,29 @@ const layout = (p) => p.evaluate(() => {
   const el = document.getElementById('dhikrText');
   const parts = [...el.querySelectorAll('.dhikr-part')];
   const withBody = parts.filter(x => x.querySelector('.dhikr-part-body'));
+  const bodies = withBody.map(x => x.querySelector('.dhikr-part-body'));
+  const firstSep = el.querySelector('.ayah-sep');
   const firstTitle = el.querySelector('.dhikr-part-title');
-  const firstBodyLine = el.querySelector('.dhikr-part-body .ayah-line');
-  const second = parts[1];
+  const firstBody = bodies[0];
   return {
     structured: el.classList.contains('structured'),
     cardHasText: card ? card.contains(el) : false,
     parts: parts.length,
-    bodies: withBody.length,
+    bodies: bodies.length,
     titles: parts.map(x => (x.querySelector('.dhikr-part-title') || {}).textContent || ''),
-    lines: withBody.map(x => x.querySelectorAll('.ayah-line').length),
-    ayahTotal: el.querySelectorAll('.ayah-line').length,
+    basmala: bodies.filter(b => b.querySelector('.ayah-basmala')).length,
+    flows: bodies.filter(b => b.querySelector('.ayah-flow')).length,
+    ayahsPerSurah: bodies.map(b => {
+      const f = b.querySelector('.ayah-flow');
+      return f ? f.textContent.split('۝').length : 0;
+    }),
+    seps: el.querySelectorAll('.ayah-sep').length,
+    sepGlyph: firstSep ? firstSep.textContent : '',
+    sepPadding: firstSep ? getComputedStyle(firstSep).paddingLeft : '',
     titleWeight: firstTitle ? getComputedStyle(firstTitle).fontWeight : '',
     titleColor: firstTitle ? getComputedStyle(firstTitle).color : '',
-    bodyColor: firstBodyLine ? getComputedStyle(firstBodyLine).color : '',
-    separator: second ? getComputedStyle(second).borderTopStyle : 'none',
-    textLen: (el.textContent || '').length,
-    rawHasMarkers: (el.dataset.raw || '').indexOf('۞') !== -1
+    bodyColor: firstBody ? getComputedStyle(firstBody).color : '',
+    separator: withBody[1] ? getComputedStyle(withBody[1]).borderTopStyle : 'none'
   };
 });
 
@@ -51,14 +57,16 @@ const layout = (p) => p.evaluate(() => {
   ok('ذكر المعوذات موجود في القائمة', idx >= 0, String(idx));
 
   const L = await layout(p);
-  console.log('LAYOUT: ' + JSON.stringify({parts: L.parts, lines: L.lines, ayah: L.ayahTotal, sep: L.separator}));
+  console.log('LAYOUT: ' + JSON.stringify({parts: L.parts, bodies: L.bodies, ayahs: L.ayahsPerSurah, seps: L.seps}));
   ok('النص منظّم (كلاس structured)', L.structured === true);
   ok('العرض جوّه نفس البطاقة', L.cardHasText === true);
-  ok('٣ سور كل واحدة بلوك لوحدها', L.bodies === 3, `بلوكات بنص=${L.bodies} إجمالي=${L.parts}`);
+  ok('٣ سور كل واحدة بلوك لوحدها', L.bodies === 3, `بلوكات=${L.bodies} إجمالي=${L.parts}`);
   ok('عنوان «المعوذات» فوق السور', L.titles.some(x => x.indexOf('الْمُعَوِّذَاتُ') !== -1), L.titles.join(' | '));
   ok('عنوان كل سورة مكتوب', L.titles.filter(x => x.indexOf('سُورَةُ') === 0).length === 3, L.titles.join(' | '));
-  ok('كل سورة فيها ٤ آيات على الأقل (آية في كل سطر)', L.lines.every(n => n >= 4), L.lines.join(','));
-  ok('إجمالي سطور الآيات ٢٠ (مش سطر واحد مكوّم)', L.ayahTotal >= 18, String(L.ayahTotal));
+  ok('البسملة سطر لوحدها في كل سورة', L.basmala === 3, String(L.basmala));
+  ok('آيات كل سورة متصلة ورا بعضها في فقرة واحدة', L.flows === 3 && L.ayahsPerSurah.join(',') === '4,5,6', L.ayahsPerSurah.join(','));
+  ok('علامة «۝» بين كل آية وآية', L.seps === 12 && L.sepGlyph === '۝', `seps=${L.seps} glyph=${L.sepGlyph}`);
+  ok('علامة الفصل باينة (مسافة حوالين)', parseFloat(L.sepPadding) > 0, L.sepPadding);
   ok('عنوان السورة مميّز بصريًا (وزن الخط)', +L.titleWeight >= 800, L.titleWeight);
   ok('عنوان السورة بلون مختلف عن النص', L.titleColor !== L.bodyColor, `${L.titleColor} ≠ ${L.bodyColor}`);
   ok('فاصل بين السور', L.separator !== 'none', L.separator);
