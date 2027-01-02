@@ -381,6 +381,23 @@ body[data-theme="palestine"] .bg-layer{filter:saturate(.72) contrast(1.04) brigh
   -webkit-mask-image:linear-gradient(to bottom,#000 88%,rgba(0,0,0,.15));
   mask-image:linear-gradient(to bottom,#000 88%,rgba(0,0,0,.15));
 }
+/* ===== النصوص المنظّمة (زي المعوذات): كل جزء في بلوك لوحده، وكل آية في سطر ===== */
+.dhikr-text.structured{display:flex;flex-direction:column;gap:12px}
+.dhikr-part{display:flex;flex-direction:column;gap:5px}
+.dhikr-part-title{
+  font-size:.8em;font-weight:900;color:var(--accent2);letter-spacing:.2px;
+  display:flex;align-items:center;gap:8px;margin-bottom:1px;
+}
+.dhikr-part-title::after{
+  content:"";flex:1 1 auto;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),transparent);opacity:.65;
+}
+[data-theme="night"] .dhikr-part-title{color:var(--accent)}
+.dhikr-part-body{display:flex;flex-direction:column;gap:1px}
+.dhikr-part-body .ayah-line{text-wrap:pretty}
+.dhikr-part-body .ayah-line:first-child{opacity:.86;font-size:.93em}
+.dhikr-part + .dhikr-part{margin-top:2px;padding-top:10px;border-top:1px dashed rgba(128,128,128,.35)}
+body.perf-light .dhikr-part + .dhikr-part{border-top-style:solid;border-top-color:rgba(128,128,128,.28)}
 .dhikr-item .txt{color:var(--text-color,inherit)}
 .swatch-led{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;font-family:inherit;font-size:.62rem;font-weight:800;padding:2px;color:var(--ink)}
 .swatch-led .led-dot{display:block;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 3px 10px rgba(0,0,0,.22)}
@@ -1527,6 +1544,32 @@ const EXIT_ADHKAR = [
   {text:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ، وَهُوَ السَّمِيعُ الْعَلِيمُ.", count:1}
 ];
 
+/* المعوذات: كل سورة في بلوك لوحدها بعنوانها، وكل آية في سطر —
+   السطر اللي بيبدأ بـ«۞» بيتعرض كعنوان جزء (شوف paintDhikrText في القراءة). */
+const MUAWIDHAT_TEXT = [
+  "۞ سُورَةُ الْإِخْلَاصِ",
+  "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+  "قُلْ هُوَ اللَّهُ أَحَدٌ",
+  "اللَّهُ الصَّمَدُ",
+  "لَمْ يَلِدْ وَلَمْ يُولَدْ",
+  "وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ",
+  "۞ سُورَةُ الْفَلَقِ",
+  "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+  "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ",
+  "مِنْ شَرِّ مَا خَلَقَ",
+  "وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ",
+  "وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ",
+  "وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+  "۞ سُورَةُ النَّاسِ",
+  "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+  "قُلْ أَعُوذُ بِرَبِّ النَّاسِ",
+  "مَلِكِ النَّاسِ",
+  "إِلَٰهِ النَّاسِ",
+  "مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ",
+  "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ",
+  "مِنَ الْجِنَّةِ وَالنَّاسِ"
+].join("\n");
+
 const PRAYER_ADHKAR = [
   {text:"أَسْتَغْفِرُ اللَّهَ.", count:3},
   {text:"اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ.", count:1},
@@ -1537,7 +1580,7 @@ const PRAYER_ADHKAR = [
   {text:"اللَّهُ أَكْبَرُ.", count:33},
   {text:"لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ.", count:1},
   {text:"آيَةُ الْكُرْسِيِّ: ﴿اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ، لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ، لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ، مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ، يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ، وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ، وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ، وَلَا يَئُودُهُ حِفْظُهُمَا، وَهُوَ الْعَلِيُّ الْعَظِيمُ﴾", count:1},
-  {text:"الْمُعَوِّذَاتُ: سُورَةُ الْإِخْلَاصِ: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُواً أَحَدٌ — سُورَةُ الْفَلَقِ: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ — سُورَةُ النَّاسِ: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ", count:1}
+  {text:MUAWIDHAT_TEXT, count:1}
 ];
 
 const DEFAULT_GROUPS = ["أذكار الصباح", "أذكار المساء", "أذكار النوم", "أذكار الاستيقاظ من النوم", "الذكر بعد الفراغ من الوضوء", "أذكار الخروج من المنزل", "الذكر بعد الصلاة", "أذكار عامة"];
@@ -1613,6 +1656,7 @@ const LS_SEED = "adhkari_seed_v3";
 const LS_SEED_V4 = "adhkari_seed_v4";
 const LS_SEED_V5 = "adhkari_seed_v5";
 const LS_SEED_V6 = "adhkari_seed_v6";
+const LS_SEED_V7 = "adhkari_seed_v7";
 const PREV_DEFAULT_TEXTS = [
   "ايه الكرسي: ﴿الله لا اله الا هو الحي القيوم، لا تاخذه سنه ولا نوم، له ",
   "المعوذات: سوره الاخلاص: قل هو الله احد ۝ الله الصمد ۝ لم يلد ولم يولد ",
@@ -2103,6 +2147,60 @@ function switchGroup(name){
 }
 
 
+/* ===== رسم نص الذكر: عادي، أو منظّم لو فيه عناوين أجزاء (سطر يبدأ بـ«۞») =====
+   الهدف: المعوذات تتعرض كسور منفصلة واضحة جوّه نفس البطاقة، مش كلها ورا بعضها. */
+let lastPaintedText = null;
+function isStructuredText(text){
+  return /(^|\n)\s*[۞◈]\s*\S/.test(String(text || ""));
+}
+function paintDhikrText(el, text){
+  if(!el) return;
+  const raw = String(text == null ? "" : text);
+  if(!isStructuredText(raw)){
+    el.classList.remove("structured");
+    el.textContent = raw;
+    return;
+  }
+  el.classList.add("structured");
+  el.textContent = "";
+  let body = null;
+  raw.split("\n").forEach(line=>{
+    const s = line.trim();
+    if(!s) return;
+    const title = s.match(/^[۞◈]\s*(.+)$/);
+    if(title){
+      const part = document.createElement("span");
+      part.className = "dhikr-part";
+      const h = document.createElement("span");
+      h.className = "dhikr-part-title";
+      h.textContent = title[1];
+      body = document.createElement("span");
+      body.className = "dhikr-part-body";
+      part.appendChild(h); part.appendChild(body);
+      el.appendChild(part);
+      return;
+    }
+    if(!body){
+      const part = document.createElement("span");
+      part.className = "dhikr-part";
+      body = document.createElement("span");
+      body.className = "dhikr-part-body";
+      part.appendChild(body);
+      el.appendChild(part);
+    }
+    const row = document.createElement("span");
+    row.className = "ayah-line";
+    row.textContent = s;
+    body.appendChild(row);
+  });
+}
+/* نص مختصر لقائمة الأذكار (من غير علامات الأجزاء وبدون سطور) */
+function dhikrPreview(text, max){
+  const flat = String(text || "").replace(/^\s*[۞◈]\s*/gm, "").replace(/\s*\n+\s*/g, " · ").replace(/\s{2,}/g, " ").trim();
+  const n = max || 170;
+  return flat.length > n ? flat.slice(0, n).trim() + "…" : flat;
+}
+
 /* ===== ملاءمة حجم خط الذكر تلقائيًا حتى يظهر كامل بدون قص ===== */
 let fitKey = "";
 function fitDhikrText(force){
@@ -2179,8 +2277,9 @@ function render(){
 
   /* النص والوسم يتغيّران فقط عند تغيير الذكر (مش مع كل ضغطة) */
   const txtEl = $("dhikrText");
-  if(txtEl.textContent !== d.text){
-    txtEl.textContent = d.text;
+  if(lastPaintedText !== d.text){
+    lastPaintedText = d.text;
+    paintDhikrText(txtEl, d.text);
     txtEl.scrollTop = 0;
     requestAnimationFrame(()=>fitDhikrText(true));
   }
@@ -2831,7 +2930,7 @@ function renderList(){
     item.innerHTML = `
       <div class="idx">${n+1}</div>
       <div class="body">
-        <div class="txt">${escapeHtml(d.text)}</div>
+        <div class="txt">${escapeHtml(dhikrPreview(d.text))}</div>
         <div class="meta">العدد: ${d.count} مرة${d.cat ? " • 📁 " + escapeHtml(d.cat) : ""}</div>
       </div>
       <button class="mini-btn" data-act="up" title="تحريك لأعلى" aria-label="تحريك لأعلى">▲</button>
@@ -3809,6 +3908,27 @@ try{
 })();
 
 
+/* ============ نسخة 7: ترتيب المعوذات (كل سورة لوحدها وكل آية في سطر) ============
+   أي حد عنده النص القديم المكوّم في سطر واحد بيستبدله تلقائيًا بالنسخة المنظّمة. */
+(function seedV7(){
+  try{
+    if(localStorage.getItem(LS_SEED_V7)) return;
+    const norm = normalizeText;
+    let touched = false;
+    adhkar.forEach(d=>{
+      if(!d || typeof d.text !== "string") return;
+      const n = norm(d.text);
+      if(n.indexOf("المعوذات") === -1) return;
+      if(n.indexOf("الفلق") === -1 || n.indexOf("الناس") === -1) return;
+      if(d.text === MUAWIDHAT_TEXT) return;
+      d.text = MUAWIDHAT_TEXT;
+      touched = true;
+    });
+    if(touched){ save(); computeView(); }
+    localStorage.setItem(LS_SEED_V7, "1");
+  }catch(e){ console.error("seed v7:", e); }
+})();
+
 /* ================= بدء ================= */
 /* كل خطوة معزولة حتى لا يوقف خطأ واحد التطبيق كله */
 /* لو مفيش مجموعة مختارة (أو اتحذفت) اختر أول مجموعة */
@@ -3881,6 +4001,21 @@ try{
       return done;
     },
     go(i){ current = Math.max(0, Math.min(i | 0, Math.max(0, viewList.length - 1))); done = countOf(current); finished = false; render(); return current; },
+    /* يروح لذكر معيّن بالبحث في نصه (وبيغيّر المجموعة لو لزم) */
+    find(q){
+      const needle = String(q || "");
+      let i = viewList.findIndex(d => String(d.text).indexOf(needle) !== -1);
+      if(i < 0){
+        const item = adhkar.find(x => String(x.text).indexOf(needle) !== -1);
+        if(!item) return -1;
+        currentGroup = item.cat || null;
+        computeView();
+        i = viewList.findIndex(x => x.id === item.id);
+        if(i < 0) return -1;
+      }
+      current = i; done = countOf(current); finished = false; doneHidden = false; doneDeadlineSet(0); render();
+      return current;
+    },
     setPerf(mode){ settings.perfMode = mode; save(); applySettings(); applyLed(); return settings.perfMode; }
   };
 }catch(e){}
