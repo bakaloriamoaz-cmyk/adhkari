@@ -393,9 +393,12 @@ body[data-theme="palestine"] .bg-layer{filter:saturate(.72) contrast(1.04) brigh
   background:linear-gradient(90deg,var(--accent),transparent);opacity:.65;
 }
 [data-theme="night"] .dhikr-part-title{color:var(--accent)}
-.dhikr-part-body{display:flex;flex-direction:column;gap:1px}
-.dhikr-part-body .ayah-line{text-wrap:pretty}
-.dhikr-part-body .ayah-line:first-child{opacity:.86;font-size:.93em}
+.dhikr-part-body{display:flex;flex-direction:column;gap:3px}
+/* الآيات متصلة ورا بعضها، وعلامة «۝» بين كل آية وآية */
+.dhikr-part-body .ayah-flow{line-height:2;text-wrap:pretty}
+.dhikr-part-body .ayah-basmala{opacity:.86;font-size:.93em}
+.dhikr-part-body .ayah-sep{color:var(--accent2);opacity:.9;padding:0 .22em;font-size:.95em}
+[data-theme="night"] .dhikr-part-body .ayah-sep{color:var(--accent)}
 .dhikr-part + .dhikr-part{margin-top:2px;padding-top:10px;border-top:1px dashed rgba(128,128,128,.35)}
 .dhikr-part.is-solo{padding-bottom:2px}
 .dhikr-part.is-solo .dhikr-part-title{font-size:.86em;opacity:.95}
@@ -2199,44 +2202,71 @@ function paintDhikrText(el, text){
     el.textContent = raw;
     return;
   }
+  const BASMALA = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
   el.classList.add("structured");
   el.textContent = "";
-  let body = null;
+  let part = null, body = null, lines = [];
+
+  /* الآيات بتترسم ورا بعضها في فقرة واحدة متصلة، وبين كل آية وآية علامة «۝» */
+  const flush = ()=>{
+    if(!body) return;
+    if(lines.length && lines[0].indexOf(BASMALA) === 0){
+      const bs = document.createElement("span");
+      bs.className = "ayah-basmala";
+      bs.textContent = BASMALA;
+      body.appendChild(bs);
+      const rest = lines[0].slice(BASMALA.length).trim();
+      lines = rest ? [rest].concat(lines.slice(1)) : lines.slice(1);
+    }
+    if(!lines.length) return;
+    const flow = document.createElement("span");
+    flow.className = "ayah-flow";
+    lines.forEach((line, n)=>{
+      if(n){
+        const sep = document.createElement("span");
+        sep.className = "ayah-sep";
+        sep.textContent = "۝";
+        flow.appendChild(sep);
+      }
+      flow.appendChild(document.createTextNode(line));
+    });
+    body.appendChild(flow);
+    lines = [];
+  };
+
+  const newPart = (title)=>{
+    flush();
+    part = document.createElement("span");
+    part.className = "dhikr-part";
+    if(title){
+      const h = document.createElement("span");
+      h.className = "dhikr-part-title";
+      h.textContent = title;
+      part.appendChild(h);
+    }
+    body = document.createElement("span");
+    body.className = "dhikr-part-body";
+    part.appendChild(body);
+    el.appendChild(part);
+    lines = [];
+  };
+
   raw.split("\n").forEach(line=>{
     const s = line.trim();
     if(!s) return;
     const title = s.match(/^[۞◈]\s*(.+)$/);
-    if(title){
-      const part = document.createElement("span");
-      part.className = "dhikr-part";
-      const h = document.createElement("span");
-      h.className = "dhikr-part-title";
-      h.textContent = title[1];
-      body = document.createElement("span");
-      body.className = "dhikr-part-body";
-      part.appendChild(h); part.appendChild(body);
-      el.appendChild(part);
-      return;
-    }
-    if(!body){
-      const part = document.createElement("span");
-      part.className = "dhikr-part";
-      body = document.createElement("span");
-      body.className = "dhikr-part-body";
-      part.appendChild(body);
-      el.appendChild(part);
-    }
-    const row = document.createElement("span");
-    row.className = "ayah-line";
-    row.textContent = s;
-    body.appendChild(row);
+    if(title){ newPart(title[1]); return; }
+    if(!body) newPart("");
+    lines.push(s);
   });
+  flush();
+
   /* عنوان من غير نص تحته (زي «المعوذات») → نشيل الجسم الفاضي ونعلّمه */
-  [...el.querySelectorAll(".dhikr-part")].forEach(part=>{
-    const body = part.querySelector(".dhikr-part-body");
-    if(body && !body.children.length){
-      body.remove();
-      part.classList.add("is-solo");
+  [...el.querySelectorAll(".dhikr-part")].forEach(p=>{
+    const b = p.querySelector(".dhikr-part-body");
+    if(b && !b.children.length){
+      b.remove();
+      p.classList.add("is-solo");
     }
   });
 }
