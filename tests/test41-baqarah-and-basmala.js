@@ -17,7 +17,7 @@ const ok = (n, c, extra = '') => { c ? pass++ : fail++; console.log((c ? 'PASS '
   const fresh = await p.evaluate(() => {
     const sleep = adhkar.filter(d => d.cat === 'أذكار النوم');
     const surahItems = adhkar.filter(d => /سُورَةُ/.test(d.text));
-    const missing = surahItems.filter(d => !/سُورَةُ [^:]{2,45}: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ /.test(d.text)).length;
+    const missing = surahItems.filter(d => !/سُورَةُ [^:\n]{2,45}:?\s*بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ/.test(d.text)).length;
     const basmalaInKursi = adhkar.some(d => /آيَةُ الْكُرْسِيِّ/.test(d.text) && /بِسْمِ اللَّهِ/.test(d.text));
     const baq = adhkar.find(d => /آخِرُ آيَتَيْنِ مِنْ سُورَةِ الْبَقَرَةِ/.test(d.text) && d.cat === 'أذكار النوم');
     return {
@@ -58,7 +58,7 @@ const ok = (n, c, extra = '') => { c ? pass++ : fail++; console.log((c ? 'PASS '
     const surahItems = adhkar.filter(d => /سُورَةُ/.test(d.text));
     return {
       firstIsBaqarah: !!(sleep[0] && /آخِرُ آيَتَيْنِ مِنْ سُورَةِ الْبَقَرَةِ/.test(sleep[0].text)),
-      missing: surahItems.filter(d => !/سُورَةُ [^:]{2,45}: بِسْمِ اللَّهِ/.test(d.text)).length,
+      missing: surahItems.filter(d => !/سُورَةُ [^:\n]{2,45}:?\s*بِسْمِ اللَّهِ/.test(d.text)).length,
       dupes: sleep.filter(d => /آخِرُ آيَتَيْنِ مِنْ سُورَةِ الْبَقَرَةِ/.test(d.text)).length
     };
   });

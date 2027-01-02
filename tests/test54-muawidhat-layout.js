@@ -10,6 +10,7 @@ const layout = (p) => p.evaluate(() => {
   const card = document.getElementById('dhikrCard');
   const el = document.getElementById('dhikrText');
   const parts = [...el.querySelectorAll('.dhikr-part')];
+  const withBody = parts.filter(x => x.querySelector('.dhikr-part-body'));
   const firstTitle = el.querySelector('.dhikr-part-title');
   const firstBodyLine = el.querySelector('.dhikr-part-body .ayah-line');
   const second = parts[1];
@@ -17,8 +18,9 @@ const layout = (p) => p.evaluate(() => {
     structured: el.classList.contains('structured'),
     cardHasText: card ? card.contains(el) : false,
     parts: parts.length,
+    bodies: withBody.length,
     titles: parts.map(x => (x.querySelector('.dhikr-part-title') || {}).textContent || ''),
-    lines: parts.map(x => x.querySelectorAll('.ayah-line').length),
+    lines: withBody.map(x => x.querySelectorAll('.ayah-line').length),
     ayahTotal: el.querySelectorAll('.ayah-line').length,
     titleWeight: firstTitle ? getComputedStyle(firstTitle).fontWeight : '',
     titleColor: firstTitle ? getComputedStyle(firstTitle).color : '',
@@ -52,7 +54,8 @@ const layout = (p) => p.evaluate(() => {
   console.log('LAYOUT: ' + JSON.stringify({parts: L.parts, lines: L.lines, ayah: L.ayahTotal, sep: L.separator}));
   ok('النص منظّم (كلاس structured)', L.structured === true);
   ok('العرض جوّه نفس البطاقة', L.cardHasText === true);
-  ok('٣ سور كل واحدة بلوك لوحدها', L.parts === 3, `أجزاء=${L.parts}`);
+  ok('٣ سور كل واحدة بلوك لوحدها', L.bodies === 3, `بلوكات بنص=${L.bodies} إجمالي=${L.parts}`);
+  ok('عنوان «المعوذات» فوق السور', L.titles.some(x => x.indexOf('الْمُعَوِّذَاتُ') !== -1), L.titles.join(' | '));
   ok('عنوان كل سورة مكتوب', L.titles.filter(x => x.indexOf('سُورَةُ') === 0).length === 3, L.titles.join(' | '));
   ok('كل سورة فيها ٤ آيات على الأقل (آية في كل سطر)', L.lines.every(n => n >= 4), L.lines.join(','));
   ok('إجمالي سطور الآيات ٢٠ (مش سطر واحد مكوّم)', L.ayahTotal >= 18, String(L.ayahTotal));
@@ -80,7 +83,7 @@ const layout = (p) => p.evaluate(() => {
   await p.evaluate(() => window.__st.find('سُورَةُ الْفَلَقِ'));
   await p.waitForTimeout(300);
   const L2 = await layout(p);
-  ok('العرض المنظّم فضل بعد إعادة التشغيل', L2.structured === true && L2.parts === 3, `parts=${L2.parts}`);
+  ok('العرض المنظّم فضل بعد إعادة التشغيل', L2.structured === true && L2.bodies === 3, `parts=${L2.parts} bodies=${L2.bodies}`);
 
   /* ================= ٥) الترقية: النص القديم المكوّم بيتحوّل للمنظّم ================= */
   const OLD = 'الْمُعَوِّذَاتُ: سُورَةُ الْإِخْلَاصِ: قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ — سُورَةُ الْفَلَقِ: قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ — سُورَةُ النَّاسِ: قُلُوذُ بِرَبِّ النَّاسِ';
@@ -98,7 +101,7 @@ const layout = (p) => p.evaluate(() => {
     return d ? {markers: (d.text.match(/۞/g) || []).length, lines: d.text.split('\n').length} : null;
   });
   console.log('MIGRATE: ' + JSON.stringify(migrated));
-  ok('النص القديم اتحدّث للنسخة المنظّمة أوتوماتيك', !!migrated && migrated.markers === 3 && migrated.lines >= 20,
+  ok('النص القديم اتحدّث للنسخة المنظّمة أوتوماتيك', !!migrated && migrated.markers === 4 && migrated.lines >= 20,
     migrated ? `علامات=${migrated.markers} سطور=${migrated.lines}` : 'مش موجود');
 
   await b.close();

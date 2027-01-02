@@ -397,6 +397,9 @@ body[data-theme="palestine"] .bg-layer{filter:saturate(.72) contrast(1.04) brigh
 .dhikr-part-body .ayah-line{text-wrap:pretty}
 .dhikr-part-body .ayah-line:first-child{opacity:.86;font-size:.93em}
 .dhikr-part + .dhikr-part{margin-top:2px;padding-top:10px;border-top:1px dashed rgba(128,128,128,.35)}
+.dhikr-part.is-solo{padding-bottom:2px}
+.dhikr-part.is-solo .dhikr-part-title{font-size:.86em;opacity:.95}
+.dhikr-part + .dhikr-part.is-solo{padding-top:6px}
 body.perf-light .dhikr-part + .dhikr-part{border-top-style:solid;border-top-color:rgba(128,128,128,.28)}
 .dhikr-item .txt{color:var(--text-color,inherit)}
 .swatch-led{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;font-family:inherit;font-size:.62rem;font-weight:800;padding:2px;color:var(--ink)}
@@ -1547,6 +1550,7 @@ const EXIT_ADHKAR = [
 /* المعوذات: كل سورة في بلوك لوحدها بعنوانها، وكل آية في سطر —
    السطر اللي بيبدأ بـ«۞» بيتعرض كعنوان جزء (شوف paintDhikrText في القراءة). */
 const MUAWIDHAT_TEXT = [
+  "۞ الْمُعَوِّذَاتُ",
   "۞ سُورَةُ الْإِخْلَاصِ",
   "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
   "قُلْ هُوَ اللَّهُ أَحَدٌ",
@@ -2192,6 +2196,14 @@ function paintDhikrText(el, text){
     row.className = "ayah-line";
     row.textContent = s;
     body.appendChild(row);
+  });
+  /* عنوان من غير نص تحته (زي «المعوذات») → نشيل الجسم الفاضي ونعلّمه */
+  [...el.querySelectorAll(".dhikr-part")].forEach(part=>{
+    const body = part.querySelector(".dhikr-part-body");
+    if(body && !body.children.length){
+      body.remove();
+      part.classList.add("is-solo");
+    }
   });
 }
 /* نص مختصر لقائمة الأذكار (من غير علامات الأجزاء وبدون سطور) */
@@ -3888,7 +3900,8 @@ try{
       if(!d || typeof d.text !== "string") return;
       if(d.text.indexOf("سُورَةُ") === -1) return;
       if(d.text.indexOf("بِسْمِ اللَّهِ") !== -1) return;
-      const next = d.text.replace(/(سُورَةُ [^:]{2,45}?:\s*)/g, m => m + BASMALA);
+      /* يقبل الشكل القديم «سُورَةُ كذا: » والشكل الجديد اللي العنوان فيه في سطر لوحده */
+      const next = d.text.replace(/(سُورَةُ [^:\n]{2,45}?:?[ \t]*\n?)/g, m => m + BASMALA);
       if(next !== d.text){ d.text = next; touched = true; }
     });
 
